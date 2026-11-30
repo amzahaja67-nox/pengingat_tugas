@@ -13,7 +13,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body>
+<body class="is-booting">
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#/home" aria-label="Pengingat Tugas, beranda">
@@ -21,6 +21,13 @@
         <span>Pengingat<span class="brand-light">Tugas</span></span>
       </a>
     </header>
+
+    <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
+      <div class="skeleton skeleton-heading"></div>
+      <div class="skeleton skeleton-summary"></div>
+      <div class="skeleton-row"><span class="skeleton skeleton-row-icon"></span><span class="skeleton skeleton-row-copy"></span></div>
+      <div class="skeleton-row"><span class="skeleton skeleton-row-icon"></span><span class="skeleton skeleton-row-copy"></span></div>
+    </div>
 
     <main id="appMain">
       <section class="page-view page-enter" id="page-home" data-page="home" aria-labelledby="homeTitle">

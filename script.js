@@ -47,6 +47,8 @@ let searchQuery = '';
 let selectedSubject = '';
 let editingTaskId = null;
 let pendingDeleteId = null;
+let completionAnimationTaskId = null;
+let hasStaggeredTaskList = false;
 let selectedCalendarDate = localDateString();
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let toastTimeout;
@@ -109,9 +111,11 @@ function initialize() {
 
   const savedTheme = localStorage.getItem('azkaThemePreference');
   setTheme(savedTheme === 'dark' ? 'dark' : 'light', false);
+  currentRoute = getRouteFromHash() || 'home';
   bindEvents();
   render();
   initializeRoute();
+  window.requestAnimationFrame(() => document.body.classList.remove('is-booting'));
 }
 
 function bindEvents() {
@@ -156,6 +160,7 @@ function bindEvents() {
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.task-swipe')) closeTaskActions();
   });
+  document.addEventListener('pointerdown', handleButtonRipple, { passive: true });
 
   document.getElementById('previousMonth').addEventListener('click', () => changeCalendarMonth(-1));
   document.getElementById('nextMonth').addEventListener('click', () => changeCalendarMonth(1));
@@ -198,6 +203,11 @@ function renderRoute() {
 
   currentRoute = route;
   closeTaskActions();
+  if (!hasStaggeredTaskList) {
+    if (route === 'home') renderHome();
+    else if (route === 'tasks') renderTasksPage();
+    else if (route === 'calendar') renderCalendar();
+  }
   document.querySelectorAll('.page-view').forEach((page) => {
     const isActive = page.dataset.page === route;
     page.hidden = !isActive;
@@ -394,6 +404,7 @@ function deleteTask(taskId) {
   const originalCount = tasks.length;
   tasks = tasks.filter((task) => String(task.id) !== String(taskId));
   if (tasks.length === originalCount) return;
+  triggerHaptic(10);
   render();
   showToast('Tugas dihapus.');
 }
@@ -402,6 +413,8 @@ function toggleComplete(taskId) {
   const task = findTaskById(taskId);
   if (!task) return;
   task.completed = !task.completed;
+  completionAnimationTaskId = task.id;
+  triggerHaptic(8);
   render();
   const allComplete = tasks.length > 0 && tasks.every((item) => item.completed);
   showToast(task.completed
@@ -425,14 +438,6 @@ function sortByDeadline(taskList) {
   });
 }
 
-function render() {
-  renderHome();
-  renderTasksPage();
-  renderCalendar();
-  renderProgress();
-  localStorage.setItem('azkaTasksVanilla', JSON.stringify(tasks));
-}
-
 function renderHome() {
   const completed = tasks.filter((task) => task.completed).length;
   const pending = tasks.length - completed;
@@ -452,7 +457,11 @@ function renderHome() {
   homeTodayTasks.replaceChildren();
 
   if (todayTasks.length) {
-    todayTasks.slice(0, 3).forEach((task) => homeTodayTasks.appendChild(createTaskElement(task, true)));
+    const shouldStagger = currentRoute === 'home' && !hasStaggeredTaskList;
+    todayTasks.slice(0, 3).forEach((task, index) => {
+      homeTodayTasks.appendChild(createTaskElement(task, true, shouldStagger ? index : null));
+    });
+    if (shouldStagger) hasStaggeredTaskList = true;
   } else {
     homeTodayTasks.appendChild(createEmptyState('Tidak ada tugas hari ini', 'Tugas dengan deadline hari ini akan muncul di sini.', 'sun'));
   }
@@ -513,6 +522,8 @@ function renderTasksPage() {
       : activeFilter === 'completed' ? 'Tugas selesai akan muncul di sini.' : 'Tambahkan tugas untuk mulai mengatur rencana.';
     list.appendChild(createEmptyState('Tidak ada tugas', message, 'notebook-pen'));
   } else {
+    const shouldStagger = currentRoute === 'tasks' && !hasStaggeredTaskList;
+    let staggerIndex = 0;
     groups.forEach((group) => {
       const section = document.createElement('section');
       section.className = 'task-group';
@@ -524,9 +535,13 @@ function renderTasksPage() {
       groupCount.textContent = String(group.tasks.length);
       heading.append(title, groupCount);
       section.appendChild(heading);
-      group.tasks.forEach((task) => section.appendChild(createTaskElement(task)));
+      group.tasks.forEach((task) => {
+        const index = staggerIndex++;
+        section.appendChild(createTaskElement(task, false, shouldStagger ? index : null));
+      });
       list.appendChild(section);
     });
+    if (shouldStagger) hasStaggeredTaskList = true;
   }
   lucide.createIcons();
 }
@@ -554,10 +569,14 @@ function groupTasks(taskList, filter) {
   return groups.filter((group) => group.tasks.length);
 }
 
-function createTaskElement(task, compact = false) {
+function createTaskElement(task, compact = false, staggerIndex = null) {
   const wrapper = document.createElement('div');
   wrapper.className = 'task-swipe';
   wrapper.dataset.taskId = String(task.id);
+  if (staggerIndex !== null) {
+    wrapper.classList.add('task-appear');
+    wrapper.style.setProperty('--stagger-delay', `${Math.min(staggerIndex, 6) * 32}ms`);
+  }
 
   const swipeActions = document.createElement('div');
   swipeActions.className = 'swipe-actions';
@@ -568,7 +587,9 @@ function createTaskElement(task, compact = false) {
   swipeActions.append(editAction, deleteAction);
 
   const card = document.createElement('article');
-  card.className = `task-card${task.completed ? ' is-completed' : ''}${compact ? ' compact-task-card' : ''}`;
+  const taskWasJustToggled = String(task.id) === String(completionAnimationTaskId);
+  const completionClass = taskWasJustToggled ? task.completed ? ' is-completing' : ' is-unchecking' : '';
+  card.className = `task-card${task.completed ? ' is-completed' : ''}${completionClass}${compact ? ' compact-task-card' : ''}`;
   const checkbox = makeButton('task-check', task.completed ? 'Tandai belum selesai' : 'Tandai selesai', 'check', 'complete', task.id);
   const copy = document.createElement('div');
   copy.className = 'task-copy';
@@ -697,7 +718,11 @@ function renderCalendar() {
   const selectedTaskList = document.getElementById('calendarTasks');
   selectedTaskList.replaceChildren();
   if (selectedTasks.length) {
-    selectedTasks.forEach((task) => selectedTaskList.appendChild(createTaskElement(task)));
+    const shouldStagger = currentRoute === 'calendar' && !hasStaggeredTaskList;
+    selectedTasks.forEach((task, index) => {
+      selectedTaskList.appendChild(createTaskElement(task, false, shouldStagger ? index : null));
+    });
+    if (shouldStagger) hasStaggeredTaskList = true;
   } else {
     selectedTaskList.appendChild(createEmptyState('Tidak ada tugas', 'Tidak ada deadline pada tanggal ini.', 'calendar-days'));
   }
@@ -728,12 +753,12 @@ function renderProgress() {
   const pending = total - completedTasks.length;
   const percent = total ? Math.round((completedTasks.length / total) * 100) : 0;
   const ring = document.getElementById('progressRing');
-  document.getElementById('ringPercent').textContent = `${percent}%`;
+  animateCount(document.getElementById('ringPercent'), percent, '%');
   ring.style.setProperty('--progress', `${percent}%`);
   ring.setAttribute('aria-label', `${percent}% tugas selesai`);
-  document.getElementById('progressTotal').textContent = String(total);
-  document.getElementById('progressPending').textContent = String(pending);
-  document.getElementById('progressCompleted').textContent = String(completedTasks.length);
+  animateCount(document.getElementById('progressTotal'), total);
+  animateCount(document.getElementById('progressPending'), pending);
+  animateCount(document.getElementById('progressCompleted'), completedTasks.length);
 
   const summary = document.getElementById('progressSummary');
   const detail = document.getElementById('progressDetail');
@@ -822,6 +847,7 @@ function render() {
   renderTasksPage();
   renderCalendar();
   renderProgress();
+  completionAnimationTaskId = null;
   localStorage.setItem('azkaTasksVanilla', JSON.stringify(tasks));
 }
 
@@ -851,6 +877,25 @@ function showToast(message) {
     toast.classList.add('toast-out');
     window.setTimeout(() => toast.remove(), 180);
   }, 2300);
+}
+
+function handleButtonRipple(event) {
+  const button = event.target.closest('button');
+  if (!button || button.disabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const bounds = button.getBoundingClientRect();
+  const diameter = Math.max(bounds.width, bounds.height) * 2;
+  const ripple = document.createElement('span');
+  ripple.className = 'button-ripple';
+  ripple.style.width = `${diameter}px`;
+  ripple.style.height = `${diameter}px`;
+  ripple.style.left = `${event.clientX - bounds.left - diameter / 2}px`;
+  ripple.style.top = `${event.clientY - bounds.top - diameter / 2}px`;
+  button.appendChild(ripple);
+  window.setTimeout(() => ripple.remove(), 440);
+}
+
+function triggerHaptic(duration) {
+  if (typeof navigator.vibrate === 'function') navigator.vibrate(duration);
 }
 
 initialize();
