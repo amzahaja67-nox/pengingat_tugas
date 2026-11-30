@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f7f9fc">
-  <meta name="description" content="Ruang tenang untuk merencanakan dan menyelesaikan tugas kuliah.">
+  <meta name="description" content="Kelola tugas kuliah dengan lebih fokus.">
   <title>Pengingat Tugas</title>
   <link rel="icon" type="image/png" href="./Image/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,63 +16,73 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#overview" aria-label="Pengingat Tugas, beranda">
+      <a class="brand" href="#/home" aria-label="Pengingat Tugas, beranda">
         <span class="brand-mark"><img src="./Image/favicon.png" alt=""></span>
         <span>Pengingat<span class="brand-light">Tugas</span></span>
       </a>
-      <button class="icon-button theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan tema gelap">
-        <i data-lucide="moon"></i>
-      </button>
     </header>
 
-    <main>
-      <section class="overview-section" id="overview" aria-labelledby="greetingTitle">
-        <div class="greeting-copy">
-          <p class="eyebrow" id="todayLabel"></p>
-          <h1 id="greetingTitle">Hari yang baik untuk<br class="mobile-break"> menyelesaikan sesuatu.</h1>
-          <p class="intro-copy">Satu langkah kecil hari ini membawa kamu lebih dekat ke tujuan.</p>
-        </div>
-
-        <div class="overview-panel">
-          <div class="summary-block">
-            <div class="summary-item">
-              <span class="summary-label">Semua tugas</span>
-              <strong class="summary-value" id="totalCount">0</strong>
-            </div>
-            <div class="summary-divider"></div>
-            <div class="summary-item">
-              <span class="summary-label">Perlu dikerjakan</span>
-              <strong class="summary-value" id="pendingCount">0</strong>
-            </div>
-            <div class="summary-divider"></div>
-            <div class="summary-item">
-              <span class="summary-label">Selesai</span>
-              <strong class="summary-value" id="completedCount">0</strong>
-            </div>
-          </div>
-          <div class="progress-summary">
-            <div class="progress-copy">
-              <span class="summary-label">Progres keseluruhan</span>
-              <strong id="progressPercent">0%</strong>
-            </div>
-            <div class="progress-track" role="progressbar" aria-label="Progres penyelesaian tugas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
-              <span id="progressFill"></span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="tasks-section" id="tasks" aria-labelledby="tasksTitle">
-        <div class="section-heading">
+    <main id="appMain">
+      <section class="page-view page-enter" id="page-home" data-page="home" aria-labelledby="homeTitle">
+        <div class="page-heading">
           <div>
-            <p class="eyebrow">Ruang fokus</p>
-            <h2 id="tasksTitle">Daftar tugas</h2>
+            <p class="eyebrow" id="todayLabel"></p>
+            <h1 id="homeTitle">Beranda</h1>
           </div>
-          <button class="primary-button add-task-desktop" type="button" data-open-task>
+          <button class="primary-button" type="button" data-open-task>
             <i data-lucide="plus"></i><span>Tugas baru</span>
           </button>
         </div>
 
+        <section class="summary-panel" aria-label="Ringkasan tugas">
+          <div class="summary-block">
+            <div class="summary-item"><span class="summary-label">Semua</span><strong class="summary-value" id="homeTotal">0</strong></div>
+            <div class="summary-divider"></div>
+            <div class="summary-item"><span class="summary-label">Aktif</span><strong class="summary-value" id="homePending">0</strong></div>
+            <div class="summary-divider"></div>
+            <div class="summary-item"><span class="summary-label">Selesai</span><strong class="summary-value" id="homeCompleted">0</strong></div>
+          </div>
+          <div class="summary-progress">
+            <div class="progress-copy"><span class="summary-label">Progres</span><strong id="homePercent">0%</strong></div>
+            <div class="progress-track" id="homeProgressBar" role="progressbar" aria-label="Progres tugas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="homeProgressFill"></span></div>
+          </div>
+        </section>
+
+        <div class="home-grid">
+          <section class="content-section" aria-labelledby="todayTasksTitle">
+            <div class="section-heading">
+              <div><p class="eyebrow">Fokus</p><h2 id="todayTasksTitle">Tugas hari ini</h2></div>
+              <a class="text-link" href="#/tasks">Semua tugas <i data-lucide="arrow-up-right"></i></a>
+            </div>
+            <div id="homeTodayTasks" class="task-list compact-list"></div>
+          </section>
+
+          <section class="content-section nearest-section" aria-labelledby="nearestTitle">
+            <p class="eyebrow">Berikutnya</p>
+            <h2 id="nearestTitle">Deadline terdekat</h2>
+            <div id="nearestDeadline" class="nearest-content"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="page-view" id="page-tasks" data-page="tasks" aria-labelledby="tasksTitle" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">Kelola semua</p><h1 id="tasksTitle">Tugas</h1></div>
+          <button class="primary-button" type="button" data-open-task><i data-lucide="plus"></i><span>Tugas baru</span></button>
+        </div>
+
+        <div class="task-controls">
+          <label class="search-field">
+            <i data-lucide="search"></i>
+            <input id="taskSearch" type="search" placeholder="Cari tugas..." autocomplete="off" aria-label="Cari tugas">
+          </label>
+          <label class="subject-filter-wrap">
+            <span class="sr-only">Filter mata kuliah</span>
+            <select class="form-control subject-filter" id="taskSubjectFilter" aria-label="Filter mata kuliah">
+              <option value="">Semua mata kuliah</option>
+            </select>
+          </label>
+        </div>
         <div class="task-toolbar">
           <div class="filter-chips" role="group" aria-label="Filter tugas">
             <button class="filter-chip is-active" type="button" aria-pressed="true" data-filter="all">Semua</button>
@@ -82,70 +92,101 @@
           </div>
           <span class="task-total" id="visibleTaskCount">0 tugas</span>
         </div>
-
-        <div id="taskListContainer" class="task-groups" aria-live="polite"></div>
+        <div id="taskListContainer" class="task-list" aria-live="polite"></div>
       </section>
 
-      <section class="progress-section" id="progress" aria-labelledby="progressTitle">
-        <div class="section-heading progress-heading">
-          <div>
-            <p class="eyebrow">Konsistensi kecil, hasil besar</p>
-            <h2 id="progressTitle">Yang sudah kamu capai</h2>
-          </div>
-          <div class="progress-ring" id="progressRing" role="img" aria-label="0 persen tugas selesai">
-            <div class="progress-ring-inner">
-              <strong id="ringPercent">0%</strong>
-              <span>selesai</span>
+      <section class="page-view" id="page-calendar" data-page="calendar" aria-labelledby="calendarTitle" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">Rencana waktu</p><h1 id="calendarTitle">Kalender</h1></div>
+          <button class="secondary-button calendar-add" type="button" data-open-task><i data-lucide="plus"></i><span>Tugas</span></button>
+        </div>
+        <section class="calendar-panel" aria-label="Kalender bulanan">
+          <div class="calendar-header">
+            <h2 id="calendarMonthLabel"></h2>
+            <div class="calendar-arrows">
+              <button class="icon-button" id="previousMonth" type="button" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left"></i></button>
+              <button class="icon-button" id="nextMonth" type="button" aria-label="Bulan berikutnya"><i data-lucide="chevron-right"></i></button>
             </div>
           </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+          </div>
+          <div class="calendar-grid" id="calendarGrid" role="group" aria-label="Pilih tanggal"></div>
+        </section>
+        <section class="content-section calendar-day-section" aria-labelledby="selectedDateTitle">
+          <div class="section-heading">
+            <div><p class="eyebrow">Agenda</p><h2 id="selectedDateTitle">Tugas pada tanggal ini</h2></div>
+            <span class="task-total" id="calendarTaskCount">0 tugas</span>
+          </div>
+          <div id="calendarTasks" class="task-list"></div>
+        </section>
+      </section>
+
+      <section class="page-view" id="page-progress" data-page="progress" aria-labelledby="progressTitle" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">Konsistensi bertumbuh</p><h1 id="progressTitle">Progress</h1></div>
         </div>
-        <div id="gardenContainer" class="completed-list"></div>
+        <section class="progress-overview" aria-label="Ringkasan progress">
+          <div class="progress-ring" id="progressRing" role="img" aria-label="0 persen tugas selesai">
+            <div class="progress-ring-inner"><strong id="ringPercent">0%</strong><span>selesai</span></div>
+          </div>
+          <div class="progress-overview-copy">
+            <p class="eyebrow">Penyelesaian tugas</p>
+            <h2 id="progressSummary">Belum ada tugas selesai</h2>
+            <p id="progressDetail" class="muted-copy">Progress akan terlihat setelah tugas ditambahkan.</p>
+          </div>
+        </section>
+        <div class="progress-stats">
+          <div class="stat-tile"><span class="summary-label">Semua tugas</span><strong id="progressTotal">0</strong></div>
+          <div class="stat-tile"><span class="summary-label">Sedang dikerjakan</span><strong id="progressPending">0</strong></div>
+          <div class="stat-tile"><span class="summary-label">Selesai</span><strong id="progressCompleted">0</strong></div>
+        </div>
+        <section class="content-section subject-progress-section" aria-labelledby="subjectProgressTitle">
+          <div class="section-heading"><div><p class="eyebrow">Distribusi</p><h2 id="subjectProgressTitle">Progress mata kuliah</h2></div></div>
+          <div id="subjectStats" class="subject-stats"></div>
+        </section>
+      </section>
+
+      <section class="page-view" id="page-settings" data-page="settings" aria-labelledby="settingsTitle" hidden>
+        <div class="page-heading">
+          <div><p class="eyebrow">Sesuaikan pengalaman</p><h1 id="settingsTitle">Pengaturan</h1></div>
+        </div>
+        <section class="settings-section" aria-labelledby="appearanceTitle">
+          <div class="section-heading"><div><p class="eyebrow">Tampilan</p><h2 id="appearanceTitle">Tema aplikasi</h2></div></div>
+          <div class="theme-options" role="group" aria-label="Pilih tema">
+            <button class="theme-option" type="button" data-theme-option="light" aria-pressed="false">
+              <i data-lucide="sun"></i><span>Terang</span><i class="theme-check" data-lucide="check"></i>
+            </button>
+            <button class="theme-option" type="button" data-theme-option="dark" aria-pressed="false">
+              <i data-lucide="moon"></i><span>Gelap</span><i class="theme-check" data-lucide="check"></i>
+            </button>
+          </div>
+        </section>
       </section>
     </main>
   </div>
 
   <nav class="bottom-nav" aria-label="Navigasi utama">
-    <a class="nav-item is-active" href="#overview" data-nav="overview">
-      <i data-lucide="house"></i><span>Beranda</span>
-    </a>
-    <a class="nav-item" href="#tasks" data-nav="tasks">
-      <i data-lucide="list-checks"></i><span>Tugas</span>
-    </a>
-    <button class="nav-item nav-add" type="button" data-open-task aria-label="Tambah tugas">
-      <span class="nav-add-icon"><i data-lucide="plus"></i></span><span>Tambah</span>
-    </button>
-    <a class="nav-item" href="#progress" data-nav="progress">
-      <i data-lucide="chart-no-axes-column-increasing"></i><span>Progres</span>
-    </a>
-    <button class="nav-item nav-theme" type="button" aria-label="Ganti tema">
-      <i data-lucide="moon"></i><span>Tema</span>
-    </button>
+    <a class="nav-item is-active" href="#/home" data-route="home" aria-current="page"><i data-lucide="house"></i><span>Beranda</span></a>
+    <a class="nav-item" href="#/tasks" data-route="tasks"><i data-lucide="list-checks"></i><span>Tugas</span></a>
+    <a class="nav-item" href="#/calendar" data-route="calendar"><i data-lucide="calendar-days"></i><span>Kalender</span></a>
+    <a class="nav-item" href="#/progress" data-route="progress"><i data-lucide="chart-no-axes-column-increasing"></i><span>Progress</span></a>
+    <a class="nav-item" href="#/settings" data-route="settings"><i data-lucide="settings-2"></i><span>Pengaturan</span></a>
   </nav>
 
   <dialog class="task-dialog" id="taskDialog" aria-labelledby="dialogTitle">
     <form class="task-form" id="taskForm">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">Rencanakan dengan tenang</p>
-          <h2 id="dialogTitle">Tugas baru</h2>
-        </div>
-        <button class="icon-button close-dialog" type="button" aria-label="Tutup form" data-close-dialog>
-          <i data-lucide="x"></i>
-        </button>
+        <div><p class="eyebrow">Rencana baru</p><h2 id="dialogTitle">Tugas baru</h2></div>
+        <button class="icon-button close-dialog" type="button" aria-label="Tutup form" data-close-dialog><i data-lucide="x"></i></button>
       </div>
-
       <label class="field-label" for="taskInput">Nama tugas</label>
       <input class="form-control title-control" type="text" id="taskInput" placeholder="Apa yang perlu diselesaikan?" maxlength="160" required>
-
       <label class="field-label" for="descriptionInput">Catatan <span class="optional-label">opsional</span></label>
-      <textarea class="form-control description-control" id="descriptionInput" rows="3" placeholder="Tambahkan detail kecil agar lebih mudah dimulai"></textarea>
-
+      <textarea class="form-control description-control" id="descriptionInput" rows="3" placeholder="Detail singkat"></textarea>
       <label class="field-label" for="subjectInput">Mata kuliah</label>
-      <select class="form-control" id="subjectInput" required>
-        <option value="" disabled selected>Pilih mata kuliah</option>
-      </select>
-
+      <select class="form-control" id="subjectInput" required><option value="" disabled selected>Pilih mata kuliah</option></select>
       <fieldset class="priority-field">
         <legend class="field-label">Prioritas</legend>
         <div class="priority-options">
@@ -155,27 +196,30 @@
           <label class="priority-option priority-urgent"><input type="radio" name="priority" value="urgent"><span>Mendesak</span></label>
         </div>
       </fieldset>
-
       <div class="deadline-fields">
-        <div>
-          <label class="field-label" for="deadlineInput">Tanggal deadline</label>
-          <input class="form-control" type="date" id="deadlineInput" aria-label="Pilih tanggal deadline">
-        </div>
-        <div>
-          <label class="field-label" for="deadlineTimeInput">Jam</label>
-          <input class="form-control" type="time" id="deadlineTimeInput" aria-label="Pilih jam deadline">
-        </div>
+        <div><label class="field-label" for="deadlineInput">Deadline</label><input class="form-control" type="date" id="deadlineInput" aria-label="Pilih tanggal deadline"></div>
+        <div><label class="field-label" for="deadlineTimeInput">Jam</label><input class="form-control" type="time" id="deadlineTimeInput" aria-label="Pilih jam deadline"></div>
       </div>
-
       <div class="form-actions">
-        <button class="secondary-button cancel-button" type="button" data-close-dialog>Batal</button>
+        <button class="secondary-button" type="button" data-close-dialog>Batal</button>
         <button class="primary-button save-button" type="submit"><i data-lucide="check"></i><span>Simpan tugas</span></button>
       </div>
     </form>
   </dialog>
 
-  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+  <dialog class="confirm-dialog" id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <div class="confirm-content">
+      <span class="confirm-icon"><i data-lucide="trash-2"></i></span>
+      <h2 id="deleteDialogTitle">Hapus tugas ini?</h2>
+      <p id="deleteTaskName" class="muted-copy"></p>
+      <div class="form-actions">
+        <button class="secondary-button" type="button" id="cancelDelete">Batal</button>
+        <button class="danger-button" type="button" id="confirmDelete">Hapus</button>
+      </div>
+    </div>
+  </dialog>
 
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
   <script src="./script.js"></script>
 </body>
 </html>

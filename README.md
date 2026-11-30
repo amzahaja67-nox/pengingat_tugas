@@ -1,14 +1,16 @@
 # Pengingat Tugas
 
-Pengingat Tugas membantu mengelola tugas kuliah, deadline, dan progres penyelesaian. Aplikasi dibuat dengan HTML, CSS, dan JavaScript tanpa build step; data tugas disimpan di browser menggunakan localStorage.
+Pengingat Tugas membantu mengelola tugas kuliah, deadline, dan progres penyelesaian. Aplikasi dibuat dengan HTML, CSS, dan JavaScript tanpa build step, dengan navigasi hash-route untuk halaman Beranda, Tugas, Kalender, Progress, dan Pengaturan. Data tugas tetap disimpan di browser menggunakan localStorage.
 
 ## Fitur
 
 - Tambah, edit, hapus, dan tandai tugas selesai.
-- Kelompokkan tugas berdasarkan mata kuliah dan deadline.
+- Cari dan filter tugas berdasarkan status, deadline, dan mata kuliah.
+- Lihat kalender deadline bulanan dan agenda pada tanggal yang dipilih.
 - Atur deadline, prioritas, dan catatan tugas.
-- Filter tugas hari ini, mendatang, dan selesai.
-- Tema terang/gelap dan layout responsif untuk ponsel maupun desktop.
+- Pantau statistik penyelesaian per mata kuliah.
+- Atur tema terang/gelap dari halaman Pengaturan.
+- Layout responsif untuk ponsel maupun desktop.
 
 ## Struktur File
 
