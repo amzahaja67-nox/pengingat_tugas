@@ -7,6 +7,7 @@ const subjects = [
   'Pemrograman Berorientasi Objek',
   'Sistem Pendukung Keputusan'
 ];
+const subjectPickerItems = subjects.map((subject) => ({ value: subject, label: subject }));
 
 const priorityLabels = {
   low: 'Rendah',
@@ -23,8 +24,15 @@ const routeTitles = {
   settings: 'Pengaturan'
 };
 
-const subjectSelect = document.getElementById('subjectInput');
+const subjectInput = document.getElementById('subjectInput');
 const subjectFilter = document.getElementById('taskSubjectFilter');
+const subjectPickerDialog = document.getElementById('subjectPickerDialog');
+const subjectPickerTrigger = document.getElementById('subjectPickerTrigger');
+const subjectPickerValue = document.getElementById('subjectPickerValue');
+const subjectPickerError = document.getElementById('subjectPickerError');
+const subjectPickerOptions = document.getElementById('subjectPickerOptions');
+const subjectPickerEmpty = document.getElementById('subjectPickerEmpty');
+const subjectPickerSearch = document.getElementById('subjectSearch');
 const taskForm = document.getElementById('taskForm');
 const taskInput = document.getElementById('taskInput');
 const descriptionInput = document.getElementById('descriptionInput');
@@ -52,6 +60,7 @@ let hasStaggeredTaskList = false;
 let selectedCalendarDate = localDateString();
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let toastTimeout;
+let pickerCloseTimeout;
 let touchStart = null;
 let openSwipeElement = null;
 const countAnimations = new WeakMap();
@@ -82,18 +91,86 @@ function makeButton(className, label, iconName, action, taskId) {
   return button;
 }
 
+function renderChoiceSheetOptions(container, emptyState, options, query, selectedValue, onSelect) {
+  const normalizedQuery = query.trim().toLocaleLowerCase('id-ID');
+  const matchingOptions = options.filter((option) => option.label.toLocaleLowerCase('id-ID').includes(normalizedQuery));
+  container.replaceChildren();
+  emptyState.hidden = matchingOptions.length > 0;
+
+  matchingOptions.forEach((option) => {
+    const isSelected = option.value === selectedValue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `picker-option${isSelected ? ' is-selected' : ''}`;
+    button.dataset.pickerValue = option.value;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(isSelected));
+    const label = document.createElement('span');
+    label.className = 'picker-option-label';
+    label.textContent = option.label;
+    const indicator = document.createElement('span');
+    indicator.className = 'picker-option-indicator';
+    if (isSelected) indicator.appendChild(createIcon('check'));
+    button.append(label, indicator);
+    button.addEventListener('click', () => onSelect(option.value));
+    container.appendChild(button);
+  });
+  lucide.createIcons();
+}
+
+function renderSubjectPickerOptions() {
+  renderChoiceSheetOptions(
+    subjectPickerOptions,
+    subjectPickerEmpty,
+    subjectPickerItems,
+    subjectPickerSearch.value,
+    subjectInput.value,
+    selectSubject
+  );
+}
+
+function updateSubjectPickerValue() {
+  const selectedSubject = subjectInput.value;
+  subjectPickerValue.textContent = selectedSubject || 'Pilih Mata Kuliah';
+  subjectPickerTrigger.classList.toggle('has-value', Boolean(selectedSubject));
+  subjectPickerTrigger.setAttribute('aria-label', selectedSubject ? `Mata kuliah: ${selectedSubject}` : 'Pilih Mata Kuliah');
+  renderSubjectPickerOptions();
+}
+
+function openSubjectPicker() {
+  window.clearTimeout(pickerCloseTimeout);
+  subjectPickerDialog.classList.remove('is-closing');
+  subjectPickerSearch.value = '';
+  renderSubjectPickerOptions();
+  if (!subjectPickerDialog.open) subjectPickerDialog.showModal();
+  subjectPickerTrigger.setAttribute('aria-expanded', 'true');
+}
+
+function closeSubjectPicker() {
+  if (!subjectPickerDialog.open || subjectPickerDialog.classList.contains('is-closing')) return;
+  subjectPickerDialog.classList.add('is-closing');
+  subjectPickerTrigger.setAttribute('aria-expanded', 'false');
+  const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 210;
+  pickerCloseTimeout = window.setTimeout(() => {
+    if (subjectPickerDialog.open) subjectPickerDialog.close();
+  }, delay);
+}
+
+function selectSubject(value) {
+  subjectInput.value = value;
+  subjectPickerError.hidden = true;
+  updateSubjectPickerValue();
+  closeSubjectPicker();
+}
+
 function initialize() {
   subjects.forEach((subject) => {
-    const option = document.createElement('option');
-    option.value = subject;
-    option.textContent = subject;
-    subjectSelect.appendChild(option);
-
     const filterOption = document.createElement('option');
     filterOption.value = subject;
     filterOption.textContent = subject;
     subjectFilter.appendChild(filterOption);
   });
+  renderSubjectPickerOptions();
 
   const savedTasks = localStorage.getItem('azkaTasksVanilla');
   if (savedTasks) {
@@ -133,6 +210,24 @@ function bindEvents() {
   taskDialog.addEventListener('close', resetTaskForm);
 
   taskForm.addEventListener('submit', handleTaskSubmit);
+  subjectPickerTrigger.addEventListener('click', openSubjectPicker);
+  document.getElementById('closeSubjectPicker').addEventListener('click', closeSubjectPicker);
+  subjectPickerSearch.addEventListener('input', renderSubjectPickerOptions);
+  subjectPickerDialog.addEventListener('click', (event) => {
+    if (event.target === subjectPickerDialog) closeSubjectPicker();
+  });
+  subjectPickerDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeSubjectPicker();
+  });
+  subjectPickerDialog.addEventListener('close', () => {
+    window.clearTimeout(pickerCloseTimeout);
+    pickerCloseTimeout = undefined;
+    subjectPickerDialog.classList.remove('is-closing');
+    subjectPickerTrigger.setAttribute('aria-expanded', 'false');
+    subjectPickerSearch.value = '';
+    renderSubjectPickerOptions();
+  });
 
   document.querySelectorAll('.filter-chip').forEach((button) => {
     button.addEventListener('click', () => {
@@ -229,6 +324,7 @@ function renderRoute() {
 
 function openTaskForm(task = null) {
   taskForm.reset();
+  subjectPickerError.hidden = true;
   editingTaskId = task ? task.id : null;
   document.getElementById('dialogTitle').textContent = task ? 'Edit tugas' : 'Tugas baru';
   taskForm.querySelector('.save-button span').textContent = task ? 'Simpan perubahan' : 'Simpan tugas';
@@ -236,7 +332,7 @@ function openTaskForm(task = null) {
   if (task) {
     taskInput.value = task.text || '';
     descriptionInput.value = task.description || '';
-    subjectSelect.value = task.subject || '';
+    subjectInput.value = task.subject || '';
     deadlineInput.value = task.deadline || '';
     deadlineTimeInput.value = task.deadlineTime || '';
     const priority = taskForm.querySelector(`input[name="priority"][value="${task.priority || 'medium'}"]`);
@@ -246,12 +342,15 @@ function openTaskForm(task = null) {
     deadlineInput.value = currentRoute === 'calendar' ? selectedCalendarDate : '';
   }
 
+  updateSubjectPickerValue();
   if (!taskDialog.open) taskDialog.showModal();
   window.requestAnimationFrame(() => taskInput.focus({ preventScroll: true }));
 }
 
 function resetTaskForm() {
   taskForm.reset();
+  subjectPickerError.hidden = true;
+  updateSubjectPickerValue();
   editingTaskId = null;
   document.getElementById('dialogTitle').textContent = 'Tugas baru';
   taskForm.querySelector('.save-button span').textContent = 'Simpan tugas';
@@ -260,14 +359,20 @@ function resetTaskForm() {
 function handleTaskSubmit(event) {
   event.preventDefault();
   const text = taskInput.value.trim();
-  const subject = subjectSelect.value;
-  if (!text || !subject) {
-    taskInput.setCustomValidity(text ? '' : 'Nama tugas tidak boleh kosong.');
+  if (!text) {
+    taskInput.setCustomValidity('Nama tugas tidak boleh kosong.');
     taskInput.reportValidity();
     return;
   }
 
   taskInput.setCustomValidity('');
+  const subject = subjectInput.value;
+  if (!subject) {
+    subjectPickerError.hidden = false;
+    openSubjectPicker();
+    return;
+  }
+
   const priority = taskForm.querySelector('input[name="priority"]:checked').value;
   const taskData = {
     text,
