@@ -2,131 +2,179 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Task Reminder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="description" content="Ruang tenang untuk merencanakan dan menyelesaikan tugas kuliah.">
+  <title>Pengingat Tugas</title>
   <link rel="icon" type="image/png" href="./Image/favicon.png">
-  
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Lucide Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="min-h-screen pb-12">
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#overview" aria-label="Pengingat Tugas, beranda">
+        <span class="brand-mark"><img src="./Image/favicon.png" alt=""></span>
+        <span>Pengingat<span class="brand-light">Tugas</span></span>
+      </a>
+      <button class="icon-button theme-toggle" id="themeToggle" type="button" aria-label="Aktifkan tema gelap">
+        <i data-lucide="moon"></i>
+      </button>
+    </header>
 
-  <!-- Main Container -->
-  <div class="page-shell max-w-5xl mx-auto px-3 sm:px-4 pt-8 sm:pt-10">
-    
-    <!-- Header & Encouragement -->
-    <div class="mb-10 text-center">
-      <h1 class="mobile-title text-3xl sm:text-4xl font-bold text-[#7dd3fc] mb-4 flex justify-center items-center gap-3">
-        <i data-lucide="network" class="text-[#e87956]"></i>
-        Task Reminder
-        <i data-lucide="network" class="text-[#e87956]"></i>
-      </h1>
-      <div class="program-badge">
-        <i data-lucide="database" style="width: 15px; height: 15px;"></i>
-        SISTEM INFORMASI · STUDENT TASK HUB
-      </div>
-      <div id="encouragementText" class="glass-panel text-[#dfeeff] py-4 px-6 rounded-3xl soft-shadow font-semibold text-lg inline-block transition-all duration-300 border border-[#1d3557]">
-        Gas pagi, level kamu siap naik. Satu target dulu, lalu lanjut. <span class="mono-symbol">⚡︎</span>
-      </div>
-    </div>
-
-    <!-- Input Section -->
-    <div class="glass-panel p-6 rounded-[32px] soft-shadow mb-8">
-      <form id="taskForm" class="flex flex-col gap-4">
-        
-        <div class="subject-field relative">
-          <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-            <i data-lucide="book-open" class="text-[#7dd3fc]" style="width: 20px; height: 20px;"></i>
-          </div>
-          <select 
-            id="subjectInput"
-            class="task-select w-full bg-[#0d1d2d] text-[#e8f1ff] pl-12 pr-4 py-4 rounded-3xl appearance-none focus:outline-none focus:ring-4 focus:ring-[#1d4ed8] transition-all cursor-pointer font-semibold border border-[#1d3557]"
-            required
-          >
-            <option value="" disabled selected>Pilih Mata Kuliah...</option>
-            <!-- Subjects will be populated via JS -->
-          </select>
+    <main>
+      <section class="overview-section" id="overview" aria-labelledby="greetingTitle">
+        <div class="greeting-copy">
+          <p class="eyebrow" id="todayLabel"></p>
+          <h1 id="greetingTitle">Hari yang baik untuk<br class="mobile-break"> menyelesaikan sesuatu.</h1>
+          <p class="intro-copy">Satu langkah kecil hari ini membawa kamu lebih dekat ke tujuan.</p>
         </div>
 
-        <div class="task-form-row flex flex-col sm:flex-row gap-4">
-          <input 
-            type="text" 
-            id="taskInput"
-            placeholder="Apa target yang mau kamu selesaikan?"
-            class="task-input target-field flex-[2] bg-[#0d1d2d] text-[#e8f1ff] pl-6 pr-4 py-4 rounded-3xl focus:outline-none focus:ring-4 focus:ring-[#1d4ed8] transition-all font-medium placeholder-[#8aa4bf] border border-[#1d3557]"
-            required
-          />
-          <div class="date-field relative flex-1">
-             <button type="button" class="date-picker-trigger" aria-label="Buka kalender">
-               <i data-lucide="calendar" style="width: 18px; height: 18px;"></i>
-             </button>
-             <input 
-               type="date"
-               id="deadlineInput"
-               title="Pilih deadline tugas"
-               aria-label="Pilih deadline tugas"
-               class="task-input w-full bg-[#0d1d2d] text-[#e8f1ff] pl-12 pr-4 py-4 rounded-3xl focus:outline-none focus:ring-4 focus:ring-[#1d4ed8] transition-all font-medium border border-[#1d3557]"
-             />
+        <div class="overview-panel">
+          <div class="summary-block">
+            <div class="summary-item">
+              <span class="summary-label">Semua tugas</span>
+              <strong class="summary-value" id="totalCount">0</strong>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-item">
+              <span class="summary-label">Perlu dikerjakan</span>
+              <strong class="summary-value" id="pendingCount">0</strong>
+            </div>
+            <div class="summary-divider"></div>
+            <div class="summary-item">
+              <span class="summary-label">Selesai</span>
+              <strong class="summary-value" id="completedCount">0</strong>
+            </div>
           </div>
-          <div class="time-field relative flex-1">
-            <button type="button" class="time-picker-trigger" aria-label="Buka pemilih jam">
-              <i data-lucide="clock-3" class="text-[#7dd3fc]" style="width: 18px; height: 18px;"></i>
-            </button>
-            <input
-              type="time"
-              id="deadlineTimeInput"
-              title="Pilih jam deadline tugas"
-              aria-label="Pilih jam deadline tugas"
-              class="task-input time-input w-full bg-[#0d1d2d] text-[#e8f1ff] pl-12 pr-4 py-4 rounded-3xl focus:outline-none focus:ring-4 focus:ring-[#1d4ed8] transition-all font-medium border border-[#1d3557]"
-            />
+          <div class="progress-summary">
+            <div class="progress-copy">
+              <span class="summary-label">Progres keseluruhan</span>
+              <strong id="progressPercent">0%</strong>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Progres penyelesaian tugas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+              <span id="progressFill"></span>
+            </div>
           </div>
-          <button 
-            type="submit"
-            class="add-task-button bg-[#1d4ed8] hover:bg-[#2563eb] text-[#eff6ff] font-bold py-4 px-8 rounded-3xl flex justify-center items-center gap-2 transition-transform hover:scale-[1.02] active:scale-95 shadow-lg shadow-[#1d4ed8]/30"
-          >
-            <i data-lucide="plus" style="width: 20px; height: 20px;"></i>
-            Tambah
+        </div>
+      </section>
+
+      <section class="tasks-section" id="tasks" aria-labelledby="tasksTitle">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Ruang fokus</p>
+            <h2 id="tasksTitle">Daftar tugas</h2>
+          </div>
+          <button class="primary-button add-task-desktop" type="button" data-open-task>
+            <i data-lucide="plus"></i><span>Tugas baru</span>
           </button>
         </div>
-      </form>
-    </div>
 
-    <!-- Task List Section -->
-    <div class="mb-10">
-      <h2 class="text-2xl font-bold text-[#7dd3fc] mb-4 px-2">Daftar target hari ini</h2>
-      <div id="taskListContainer" class="space-y-3">
-        <!-- Tasks will be injected here -->
-      </div>
-    </div>
+        <div class="task-toolbar">
+          <div class="filter-chips" role="group" aria-label="Filter tugas">
+            <button class="filter-chip is-active" type="button" aria-pressed="true" data-filter="all">Semua</button>
+            <button class="filter-chip" type="button" aria-pressed="false" data-filter="today">Hari ini</button>
+            <button class="filter-chip" type="button" aria-pressed="false" data-filter="upcoming">Mendatang</button>
+            <button class="filter-chip" type="button" aria-pressed="false" data-filter="completed">Selesai</button>
+          </div>
+          <span class="task-total" id="visibleTaskCount">0 tugas</span>
+        </div>
 
-    <!-- Progress Section -->
-    <div id="progressSection" class="glass-panel p-6 rounded-[32px] soft-shadow hidden">
-      <div class="progress-header flex justify-between items-center mb-6">
-        <h2 class="text-2xl font-bold text-[#7dd3fc] flex items-center gap-2">
-          <i data-lucide="bar-chart-3"></i> Progress hari ini
-        </h2>
-        <span id="gardenCount" class="progress-pill text-[#dfeeff] px-4 py-1 rounded-full font-bold text-sm">
-          0/0 selesai
-        </span>
-      </div>
-      
-      <div id="gardenContainer" class="bg-[#0a1a2a] rounded-3xl p-6 min-h-[160px] flex flex-wrap gap-4 items-start justify-start border border-[#1d3557]">
-        <!-- progress items will be injected here -->
-      </div>
-      <p class="text-center text-sm font-medium text-[#9fb5ca] mt-4 opacity-90">
-        Satu tugas selesai = satu step lebih dekat ke tujuan besar.
-      </p>
-    </div>
+        <div id="taskListContainer" class="task-groups" aria-live="polite"></div>
+      </section>
 
+      <section class="progress-section" id="progress" aria-labelledby="progressTitle">
+        <div class="section-heading progress-heading">
+          <div>
+            <p class="eyebrow">Konsistensi kecil, hasil besar</p>
+            <h2 id="progressTitle">Yang sudah kamu capai</h2>
+          </div>
+          <div class="progress-ring" id="progressRing" role="img" aria-label="0 persen tugas selesai">
+            <div class="progress-ring-inner">
+              <strong id="ringPercent">0%</strong>
+              <span>selesai</span>
+            </div>
+          </div>
+        </div>
+        <div id="gardenContainer" class="completed-list"></div>
+      </section>
+    </main>
   </div>
+
+  <nav class="bottom-nav" aria-label="Navigasi utama">
+    <a class="nav-item is-active" href="#overview" data-nav="overview">
+      <i data-lucide="house"></i><span>Beranda</span>
+    </a>
+    <a class="nav-item" href="#tasks" data-nav="tasks">
+      <i data-lucide="list-checks"></i><span>Tugas</span>
+    </a>
+    <button class="nav-item nav-add" type="button" data-open-task aria-label="Tambah tugas">
+      <span class="nav-add-icon"><i data-lucide="plus"></i></span><span>Tambah</span>
+    </button>
+    <a class="nav-item" href="#progress" data-nav="progress">
+      <i data-lucide="chart-no-axes-column-increasing"></i><span>Progres</span>
+    </a>
+    <button class="nav-item nav-theme" type="button" aria-label="Ganti tema">
+      <i data-lucide="moon"></i><span>Tema</span>
+    </button>
+  </nav>
+
+  <dialog class="task-dialog" id="taskDialog" aria-labelledby="dialogTitle">
+    <form class="task-form" id="taskForm">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Rencanakan dengan tenang</p>
+          <h2 id="dialogTitle">Tugas baru</h2>
+        </div>
+        <button class="icon-button close-dialog" type="button" aria-label="Tutup form" data-close-dialog>
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <label class="field-label" for="taskInput">Nama tugas</label>
+      <input class="form-control title-control" type="text" id="taskInput" placeholder="Apa yang perlu diselesaikan?" maxlength="160" required>
+
+      <label class="field-label" for="descriptionInput">Catatan <span class="optional-label">opsional</span></label>
+      <textarea class="form-control description-control" id="descriptionInput" rows="3" placeholder="Tambahkan detail kecil agar lebih mudah dimulai"></textarea>
+
+      <label class="field-label" for="subjectInput">Mata kuliah</label>
+      <select class="form-control" id="subjectInput" required>
+        <option value="" disabled selected>Pilih mata kuliah</option>
+      </select>
+
+      <fieldset class="priority-field">
+        <legend class="field-label">Prioritas</legend>
+        <div class="priority-options">
+          <label class="priority-option priority-low"><input type="radio" name="priority" value="low"><span>Rendah</span></label>
+          <label class="priority-option priority-medium"><input type="radio" name="priority" value="medium" checked><span>Sedang</span></label>
+          <label class="priority-option priority-high"><input type="radio" name="priority" value="high"><span>Tinggi</span></label>
+          <label class="priority-option priority-urgent"><input type="radio" name="priority" value="urgent"><span>Mendesak</span></label>
+        </div>
+      </fieldset>
+
+      <div class="deadline-fields">
+        <div>
+          <label class="field-label" for="deadlineInput">Tanggal deadline</label>
+          <input class="form-control" type="date" id="deadlineInput" aria-label="Pilih tanggal deadline">
+        </div>
+        <div>
+          <label class="field-label" for="deadlineTimeInput">Jam</label>
+          <input class="form-control" type="time" id="deadlineTimeInput" aria-label="Pilih jam deadline">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="secondary-button cancel-button" type="button" data-close-dialog>Batal</button>
+        <button class="primary-button save-button" type="submit"><i data-lucide="check"></i><span>Simpan tugas</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
 
   <script src="./script.js"></script>
 </body>

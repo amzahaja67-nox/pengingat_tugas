@@ -1,14 +1,20 @@
-# Task Reminder
+# Pengingat Tugas
 
-Task Reminder adalah website sederhana untuk membantu pengguna mengelola tugas kuliah. Pengguna dapat menambahkan tugas berdasarkan mata kuliah, mencatat tenggat waktu, menandai tugas yang telah selesai, serta memantau progres penyelesaian. Data tugas disimpan di browser sehingga tetap tersedia saat website dibuka kembali pada perangkat yang sama.
+Pengingat Tugas membantu mengelola tugas kuliah, deadline, dan progres penyelesaian. Aplikasi dibuat dengan HTML, CSS, dan JavaScript tanpa build step; data tugas disimpan di browser menggunakan localStorage.
 
-Website ini dibuat menggunakan HTML, CSS, dan JavaScript, dengan tampilan responsif untuk desktop maupun perangkat seluler.
+## Fitur
+
+- Tambah, edit, hapus, dan tandai tugas selesai.
+- Kelompokkan tugas berdasarkan mata kuliah dan deadline.
+- Atur deadline, prioritas, dan catatan tugas.
+- Filter tugas hari ini, mendatang, dan selesai.
+- Tema terang/gelap dan layout responsif untuk ponsel maupun desktop.
 
 ## Struktur File
 
 - `index.html` berisi struktur halaman.
-- `styles.css` mengatur tampilan dan responsivitas.
-- `script.js` menangani data, interaksi, dan penyimpanan tugas di browser.
-- `Image/` berisi aset gambar dan favicon.
+- `styles.css` mengatur sistem desain dan responsivitas.
+- `script.js` menangani interaksi serta penyimpanan tugas.
+- `Image/` berisi favicon.
 
-Buka `index.html` di browser untuk menggunakan aplikasi.
+Buka `index.html` di browser untuk menggunakan aplikasi. Inter, Lucide, dan font dimuat melalui CDN.

@@ -1,294 +1,570 @@
-    // --- DATA & STATE ---
-    const subjects = [
-      'Sosiologi Perdesaan',
-      'Penulisan Karya Ilmiah dan Publikasi',
-      'Analisis dan Perancangan Sistem Informasi',
-      'Struktur Data dan Algoritma',
-      'Sistem Operasi dan Infrastruktur TI',
-      'Pemrograman Berorientasi Objek',
-      'Sistem Pendukung Keputusan'
-    ];
+const subjects = [
+  'Sosiologi Perdesaan',
+  'Penulisan Karya Ilmiah dan Publikasi',
+  'Analisis dan Perancangan Sistem Informasi',
+  'Struktur Data dan Algoritma',
+  'Sistem Operasi dan Infrastruktur TI',
+  'Pemrograman Berorientasi Objek',
+  'Sistem Pendukung Keputusan'
+];
 
-    const encouragements = {
-      add: [
-        "Gas, satu target baru masuk list. Fokus dulu, hasilnya ikut nyusul.",
-        "Jangan ngeremehin langkah kecil. Satu set selesai, level naik.",
-        "Ambil target ini dulu. Kelas akan mulai saat kamu bergerak."
-      ],
-      complete: [
-        "Mantap, satu tugas selesai. Level kamu naik. ✓",
-        "Wih, progres makin solid. Keep pushing, bukan nyerah. ✓",
-        "Selesai juga. Ini yang bikin hari ini makin worth it. ✓",
-        "Kamu lagi di ritme yang bener. Lanjutkan, jangan stop. ✓"
-      ]
-    };
+const priorityLabels = {
+  low: 'Rendah',
+  medium: 'Sedang',
+  high: 'Tinggi',
+  urgent: 'Mendesak'
+};
 
-    const taskAccents = [
-      { accent: '#9b8cff', dark: '#c0b8ff', tint: '#211e42', border: '#50478f' },
-      { accent: '#ff896f', dark: '#ffb09d', tint: '#3b211f', border: '#895044' },
-      { accent: '#4de1b3', dark: '#8af4d2', tint: '#123631', border: '#2a7562' },
-      { accent: '#ffc857', dark: '#ffdc88', tint: '#3a2e16', border: '#806526' },
-      { accent: '#ff7894', dark: '#ffadbd', tint: '#3c1f2b', border: '#894557' },
-      { accent: '#58b7ff', dark: '#9ad5ff', tint: '#132e46', border: '#32698d' }
-    ];
+const subjectSelect = document.getElementById('subjectInput');
+const taskForm = document.getElementById('taskForm');
+const taskInput = document.getElementById('taskInput');
+const descriptionInput = document.getElementById('descriptionInput');
+const deadlineInput = document.getElementById('deadlineInput');
+const deadlineTimeInput = document.getElementById('deadlineTimeInput');
+const taskListContainer = document.getElementById('taskListContainer');
+const gardenContainer = document.getElementById('gardenContainer');
+const taskDialog = document.getElementById('taskDialog');
+const toastRegion = document.getElementById('toastRegion');
+const themeToggle = document.getElementById('themeToggle');
+const navThemeButton = document.querySelector('.nav-theme');
 
-    let tasks = [];
+let tasks = [];
+let activeFilter = 'all';
+let editingTaskId = null;
+let toastTimeout;
+let touchStart = null;
+let openSwipeElement = null;
+const countAnimations = new WeakMap();
 
-    // --- DOM ELEMENTS ---
-    const subjectSelect = document.getElementById('subjectInput');
-    const taskForm = document.getElementById('taskForm');
-    const taskInput = document.getElementById('taskInput');
-    const deadlineInput = document.getElementById('deadlineInput');
-    const deadlineTimeInput = document.getElementById('deadlineTimeInput');
-    const taskListContainer = document.getElementById('taskListContainer');
-    const gardenContainer = document.getElementById('gardenContainer');
-    const gardenCount = document.getElementById('gardenCount');
-    const progressSection = document.getElementById('progressSection');
-    const encouragementText = document.getElementById('encouragementText');
-    const datePickerTrigger = document.querySelector('.date-picker-trigger');
-    const timePickerTrigger = document.querySelector('.time-picker-trigger');
+function localDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
-    datePickerTrigger.addEventListener('click', () => {
-      deadlineInput.focus();
-      if (typeof deadlineInput.showPicker === 'function') {
-        try {
-          deadlineInput.showPicker();
-        } catch (error) {
-          // The focus handler or browser-native picker may already be active.
-        }
-      }
-    });
+function createIcon(name, className) {
+  const icon = document.createElement('i');
+  icon.setAttribute('data-lucide', name);
+  if (className) icon.className = className;
+  return icon;
+}
 
-    // Open the native calendar as soon as the deadline field receives focus.
-    deadlineInput.addEventListener('focus', () => {
-      if (typeof deadlineInput.showPicker === 'function') {
-        try {
-          deadlineInput.showPicker();
-        } catch (error) {
-          // Some browsers only allow showPicker from a direct user gesture.
-        }
-      }
-    });
+function makeButton(className, label, iconName) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  if (iconName) button.appendChild(createIcon(iconName));
+  return button;
+}
 
-    timePickerTrigger.addEventListener('click', () => {
-      deadlineTimeInput.focus();
-      if (typeof deadlineTimeInput.showPicker === 'function') {
-        try {
-          deadlineTimeInput.showPicker();
-        } catch (error) {
-          // The focus handler or browser-native picker may already be active.
-        }
-      }
-    });
-    // --- INITIALIZATION ---
-    function init() {
-      // Populate subjects
-      subjects.forEach(sub => {
-        const option = document.createElement('option');
-        option.value = sub;
-        option.textContent = sub;
-        subjectSelect.appendChild(option);
-      });
+function initialize() {
+  subjects.forEach((subject) => {
+    const option = document.createElement('option');
+    option.value = subject;
+    option.textContent = subject;
+    subjectSelect.appendChild(option);
+  });
 
-      // Load data from localStorage
-      const savedTasks = localStorage.getItem('azkaTasksVanilla');
-      if (savedTasks) {
-        const parsedTasks = JSON.parse(savedTasks);
-        tasks = parsedTasks.filter(task => ![101, 102, 103].includes(task.id));
-      }
+  const savedTasks = localStorage.getItem('azkaTasksVanilla');
+  if (savedTasks) {
+    const parsedTasks = JSON.parse(savedTasks);
+    tasks = parsedTasks.filter((task) => ![101, 102, 103].includes(task.id));
+  }
 
-      render();
-      lucide.createIcons(); // Initialize icons
+  const dateLabel = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date());
+  document.getElementById('todayLabel').textContent = dateLabel;
+
+  setTheme('light');
+  bindEvents();
+  render();
+}
+
+function bindEvents() {
+  document.querySelectorAll('[data-open-task]').forEach((button) => {
+    button.addEventListener('click', () => openTaskForm());
+  });
+
+  document.querySelectorAll('[data-close-dialog]').forEach((button) => {
+    button.addEventListener('click', () => taskDialog.close());
+  });
+
+  taskDialog.addEventListener('click', (event) => {
+    if (event.target === taskDialog) taskDialog.close();
+  });
+
+  taskDialog.addEventListener('close', () => {
+    taskForm.reset();
+    editingTaskId = null;
+    document.getElementById('dialogTitle').textContent = 'Tugas baru';
+    taskForm.querySelector('.save-button span').textContent = 'Simpan tugas';
+  });
+
+  taskForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const text = taskInput.value.trim();
+    const subject = subjectSelect.value;
+    if (!text || !subject) {
+      taskInput.setCustomValidity(text ? '' : 'Nama tugas tidak boleh kosong.');
+      taskInput.reportValidity();
+      return;
     }
 
-    // --- RENDER LOGIC (The Vanilla JS alternative to React's Virtual DOM) ---
-    function render() {
+    taskInput.setCustomValidity('');
+    const priority = taskForm.querySelector('input[name="priority"]:checked').value;
+    const taskData = {
+      text,
+      description: descriptionInput.value.trim(),
+      subject,
+      priority,
+      deadline: deadlineInput.value,
+      deadlineTime: deadlineTimeInput.value
+    };
+
+    if (editingTaskId !== null) {
+      const task = tasks.find((item) => item.id === editingTaskId);
+      if (!task) return;
+      Object.assign(task, taskData);
+      taskDialog.close();
+      render();
+      showToast('Perubahan tugas berhasil disimpan.');
+      return;
+    }
+
+    tasks.unshift({
+      id: Date.now(),
+      ...taskData,
+      completed: false,
+      createdAt: new Date().toISOString()
+    });
+    taskDialog.close();
+    activeFilter = 'all';
+    updateFilterButtons();
+    render();
+    showToast('Tugas baru berhasil ditambahkan.');
+  });
+
+  document.querySelectorAll('.filter-chip').forEach((button) => {
+    button.addEventListener('click', () => {
+      activeFilter = button.dataset.filter;
+      closeSwipeActions();
+      updateFilterButtons();
       renderTasks();
-      renderGarden();
-      saveData();
-      lucide.createIcons(); // Re-initialize icons for newly added DOM elements
-    }
-
-    function renderTasks() {
-      taskListContainer.innerHTML = '';
-      const pendingTasks = tasks.filter(t => !t.completed);
-
-      if (pendingTasks.length === 0) {
-        const emptyStateMessage = tasks.length === 0
-          ? 'Belum ada target. Tambahkan tugas pertama dan mulai bangun momentum.'
-          : 'Semua target udah clear. <br/>Sekarang tinggal eksekusi level berikutnya.';
-        taskListContainer.innerHTML = `
-          <div class="empty-state bg-[#0d1d2d] border-2 border-dashed border-[#1d3557] rounded-[32px] p-8 text-center text-[#9fb5ca]">
-            <div class="empty-state-visual">
-              <i data-lucide="clipboard-check"></i>
-            </div>
-            <p class="font-extrabold text-[#e8f6ff]">${emptyStateMessage}</p>
-            <p class="empty-state-hint">Tulis satu target kecil hari ini, lalu biarkan progres membawamu maju.</p>
-          </div>
-        `;
-        return;
-      }
-
-      pendingTasks.forEach((task, index) => {
-        const accent = taskAccents[index % taskAccents.length];
-        const deadlineHtml = task.deadline || task.deadlineTime ? `
-          <span class="task-deadline text-xs font-bold px-2 py-1 rounded-xl flex items-center gap-1 w-max border" style="color: ${accent.dark}; background: ${accent.tint}; border-color: ${accent.border};">
-            <i data-lucide="calendar-clock" style="width: 12px; height: 12px;"></i> ${formatDeadline(task.deadline, task.deadlineTime)}
-          </span>
-        ` : '';
-
-        const taskEl = document.createElement('div');
-        taskEl.className = "task-card bg-[#0d1d2d] p-5 rounded-3xl flex items-center justify-between gap-4 soft-shadow group hover:bg-[#11273b] transition-colors border border-[#1d3557]";
-        taskEl.style.setProperty('--task-accent', accent.accent);
-        taskEl.style.setProperty('--task-accent-dark', accent.dark);
-        taskEl.style.setProperty('--task-tint', accent.tint);
-        taskEl.style.setProperty('--task-border', accent.border);
-        taskEl.innerHTML = `
-          <div class="task-main flex items-center gap-4 flex-1">
-            <button onclick="toggleComplete(${task.id})" class="task-complete w-8 h-8 rounded-full border-2 border-[#60a5fa] hover:bg-[#60a5fa] hover:text-[#081724] flex items-center justify-center transition-all flex-shrink-0 text-[#7dd3fc] hover:text-[#081724]" aria-label="Tandai tugas selesai">
-              <i data-lucide="check" style="width: 16px; height: 16px; stroke-width: 3;"></i>
-            </button>
-            <div class="task-content">
-              <div class="flex flex-wrap items-center gap-2 mb-1">
-                <span class="task-subject text-xs font-bold px-2 py-1 rounded-xl block w-max border" style="color: ${accent.dark}; background: ${accent.tint}; border-color: ${accent.border};">
-                  ${task.subject}
-                </span>
-                ${deadlineHtml}
-              </div>
-              <p class="task-text">${task.text}</p>
-            </div>
-          </div>
-          <button onclick="deleteTask(${task.id})" class="task-delete text-[#fca5a5] hover:text-[#f87171] hover:bg-[#1f2937] p-2 rounded-full transition-all opacity-0 group-hover:opacity-100 focus:opacity-100" aria-label="Hapus tugas">
-            <i data-lucide="trash-2" style="width: 20px; height: 20px;"></i>
-          </button>
-        `;
-        taskListContainer.appendChild(taskEl);
-      });
-    }
-
-    function renderGarden() {
-      gardenContainer.innerHTML = '';
-      const completedTasks = tasks.filter(t => t.completed);
-      const totalTasks = tasks.length;
-
-      progressSection.classList.toggle('hidden', completedTasks.length === 0);
-      
-      gardenCount.textContent = `${completedTasks.length}/${totalTasks} selesai`;
-
-      if (completedTasks.length === 0) {
-        return;
-      }
-
-      completedTasks.forEach((task, index) => {
-        const accent = taskAccents[index % taskAccents.length];
-        const progressEl = document.createElement('div');
-        progressEl.className = "level-card flex items-center gap-3 rounded-2xl border border-[#1d3557] bg-[#12263b] px-4 py-3 min-w-[180px]";
-        progressEl.style.setProperty('--task-accent', accent.accent);
-        progressEl.style.setProperty('--task-accent-dark', accent.dark);
-        progressEl.style.setProperty('--task-tint', accent.tint);
-        progressEl.style.setProperty('--task-border', accent.border);
-        progressEl.style.animationDelay = `${(index % 10) * 0.08}s`;
-        progressEl.innerHTML = `
-          <div class="w-10 h-10 rounded-xl flex items-center justify-center bg-[#0d1d2d] border border-[#1d3557] text-[#7dd3fc]">
-            <i data-lucide="check" style="width: 18px; height: 18px; stroke-width: 3;"></i>
-          </div>
-          <div class="min-w-0">
-            <p class="text-[10px] uppercase tracking-[0.18em] text-[#8aa4bf] mb-1">Done</p>
-            <p class="font-semibold text-[#edf6ff] truncate max-w-[200px]">${task.subject}</p>
-          </div>
-        `;
-        gardenContainer.appendChild(progressEl);
-      });
-    }
-
-    // --- ACTIONS & HANDLERS ---
-    taskForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      
-      const text = taskInput.value.trim();
-      const subject = subjectSelect.value;
-      const deadline = deadlineInput.value;
-      const deadlineTime = deadlineTimeInput.value;
-
-      if (!text || !subject) return;
-
-      const newTask = {
-        id: Date.now(),
-        text: text,
-        subject: subject,
-        completed: false,
-        deadline: deadline,
-        deadlineTime: deadlineTime,
-        createdAt: new Date().toISOString()
-      };
-
-      tasks.unshift(newTask); // Add to beginning
-      
-      // Reset form
-      taskInput.value = '';
-      deadlineInput.value = '';
-      deadlineTimeInput.value = '';
-      subjectSelect.selectedIndex = 0;
-      
-      setEncouragement(encouragements.add[Math.floor(Math.random() * encouragements.add.length)]);
-      render();
     });
+  });
 
-    window.toggleComplete = function(id) {
-      const taskIndex = tasks.findIndex(t => t.id === id);
-      if (taskIndex > -1) {
-        const task = tasks[taskIndex];
-        if (!task.completed) {
-          setEncouragement(encouragements.complete[Math.floor(Math.random() * encouragements.complete.length)]);
-          task.completed = true;
-        } else {
-          task.completed = false; // Allow unchecking
-        }
-        
-        checkAllCompleted();
-        render();
-      }
-    };
+  taskListContainer.addEventListener('click', handleTaskListClick);
+  taskListContainer.addEventListener('touchstart', handleTouchStart, { passive: true });
+  taskListContainer.addEventListener('touchend', handleTouchEnd, { passive: true });
 
-    window.deleteTask = function(id) {
-      tasks = tasks.filter(t => t.id !== id);
-      render();
-    };
+  themeToggle.addEventListener('click', toggleTheme);
+  navThemeButton.addEventListener('click', toggleTheme);
 
-    // --- HELPERS & EFFECTS ---
-    function setEncouragement(text) {
-      encouragementText.style.opacity = 0;
-      setTimeout(() => {
-        encouragementText.textContent = text;
-        encouragementText.style.opacity = 1;
-      }, 300);
+  document.querySelectorAll('.nav-item[href^="#"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      document.querySelectorAll('.nav-item[data-nav]').forEach((item) => item.classList.remove('is-active'));
+      link.classList.add('is-active');
+    });
+  });
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const navItem = document.querySelector(`[data-nav="${entry.target.id}"]`);
+        if (!navItem) return;
+        document.querySelectorAll('.nav-item[data-nav]').forEach((item) => item.classList.remove('is-active'));
+        navItem.classList.add('is-active');
+      });
+    }, { rootMargin: '-25% 0px -60% 0px' });
+    document.querySelectorAll('#overview, #tasks, #progress').forEach((section) => observer.observe(section));
+  }
+}
+
+function openTaskForm(task = null) {
+  taskForm.reset();
+  editingTaskId = task ? task.id : null;
+  document.getElementById('dialogTitle').textContent = task ? 'Edit tugas' : 'Tugas baru';
+  taskForm.querySelector('.save-button span').textContent = task ? 'Simpan perubahan' : 'Simpan tugas';
+
+  if (task) {
+    taskInput.value = task.text || '';
+    descriptionInput.value = task.description || '';
+    subjectSelect.value = task.subject || '';
+    deadlineInput.value = task.deadline || '';
+    deadlineTimeInput.value = task.deadlineTime || '';
+    const priority = taskForm.querySelector(`input[name="priority"][value="${task.priority || 'medium'}"]`);
+    if (priority) priority.checked = true;
+  } else {
+    taskForm.querySelector('input[name="priority"][value="medium"]').checked = true;
+  }
+
+  if (!taskDialog.open) taskDialog.showModal();
+  window.requestAnimationFrame(() => taskInput.focus({ preventScroll: true }));
+}
+
+function handleTaskListClick(event) {
+  const actionButton = event.target.closest('[data-task-action]');
+  const swipeElement = event.target.closest('.task-swipe');
+  if (!swipeElement) {
+    closeSwipeActions();
+    return;
+  }
+
+  if (actionButton) {
+    const taskId = Number(actionButton.dataset.taskId);
+    const action = actionButton.dataset.taskAction;
+    if (action === 'complete') toggleComplete(taskId);
+    if (action === 'edit') {
+      const task = tasks.find((item) => item.id === taskId);
+      if (task) openTaskForm(task);
     }
-
-    function checkAllCompleted() {
-      if (tasks.filter(t => !t.completed).length === 0 && tasks.length > 0) {
-        setEncouragement("Semua target selesai. Kamu lagi di mode paling siap dan paling fokus. ✓");
-      }
+    if (action === 'delete') deleteTask(taskId);
+    if (action === 'menu') {
+      swipeElement.classList.toggle('is-menu-open');
+      swipeElement.classList.remove('is-edit-open', 'is-delete-open');
+      openSwipeElement = swipeElement.classList.contains('is-menu-open') ? swipeElement : null;
     }
+    return;
+  }
 
-    function formatDateFriendly(dateString) {
-      if (!dateString) return '';
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateString)) {
-        const [day, month, year] = dateString.split('/');
-        return `${day}/${month}/${year}`;
-      }
-      const options = { day: 'numeric', month: 'short', year: 'numeric' };
-      return new Date(dateString).toLocaleDateString('id-ID', options);
+  if (openSwipeElement) closeSwipeActions();
+}
+
+function handleTouchStart(event) {
+  const card = event.target.closest('.task-swipe');
+  if (!card || event.touches.length !== 1) {
+    touchStart = null;
+    return;
+  }
+  touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY, card };
+}
+
+function handleTouchEnd(event) {
+  if (!touchStart || !event.changedTouches.length) return;
+  const deltaX = event.changedTouches[0].clientX - touchStart.x;
+  const deltaY = event.changedTouches[0].clientY - touchStart.y;
+  const card = touchStart.card;
+  touchStart = null;
+  if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
+
+  closeSwipeActions();
+  if (deltaX > 0) card.classList.add('is-edit-open');
+  else card.classList.add('is-delete-open');
+  openSwipeElement = card;
+}
+
+function closeSwipeActions() {
+  if (!openSwipeElement) return;
+  openSwipeElement.classList.remove('is-edit-open', 'is-delete-open', 'is-menu-open');
+  openSwipeElement = null;
+}
+
+function updateFilterButtons() {
+  document.querySelectorAll('.filter-chip').forEach((button) => {
+    const isActive = button.dataset.filter === activeFilter;
+    button.classList.toggle('is-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function getTaskGroups() {
+  const today = localDateString();
+  const pending = tasks.filter((task) => !task.completed);
+  const completed = tasks.filter((task) => task.completed);
+  const todayTasks = pending.filter((task) => task.deadline && task.deadline <= today);
+  const upcomingTasks = pending.filter((task) => task.deadline && task.deadline > today);
+  const unscheduledTasks = pending.filter((task) => !task.deadline);
+
+  if (activeFilter === 'today') return [{ label: 'Hari ini', tasks: todayTasks }];
+  if (activeFilter === 'upcoming') return [{ label: 'Mendatang', tasks: upcomingTasks }];
+  if (activeFilter === 'completed') return [{ label: 'Selesai', tasks: completed }];
+  return [
+    { label: 'Perlu perhatian', tasks: todayTasks },
+    { label: 'Mendatang', tasks: upcomingTasks },
+    { label: 'Tanpa deadline', tasks: unscheduledTasks },
+    { label: 'Selesai', tasks: completed }
+  ];
+}
+
+function renderTasks() {
+  taskListContainer.replaceChildren();
+  const groups = getTaskGroups().filter((group) => group.tasks.length);
+  const visibleCount = groups.reduce((count, group) => count + group.tasks.length, 0);
+  document.getElementById('visibleTaskCount').textContent = `${visibleCount} tugas`;
+
+  if (!groups.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    const visual = document.createElement('span');
+    visual.className = 'empty-visual';
+    visual.appendChild(createIcon(activeFilter === 'completed' ? 'check-check' : 'notebook-pen'));
+    const title = document.createElement('strong');
+    const message = document.createElement('p');
+    if (activeFilter === 'completed') {
+      title.textContent = 'Belum ada yang selesai';
+      message.textContent = 'Tugas yang kamu selesaikan akan muncul di sini.';
+    } else if (activeFilter === 'upcoming') {
+      title.textContent = 'Belum ada deadline mendatang';
+      message.textContent = 'Tugas dengan tanggal di hari berikutnya akan muncul di sini.';
+    } else if (activeFilter === 'today') {
+      title.textContent = 'Hari ini masih lapang';
+      message.textContent = 'Tidak ada tugas yang jatuh tempo hari ini.';
+    } else {
+      title.textContent = 'Mulai dengan satu tugas';
+      message.textContent = 'Tambahkan target kecil agar lebih mudah mulai bergerak.';
     }
+    empty.append(visual, title, message);
+    taskListContainer.appendChild(empty);
+    lucide.createIcons();
+    return;
+  }
 
-    function formatDeadline(dateString, timeString) {
-      const date = dateString ? formatDateFriendly(dateString) : '';
-      const time = timeString ? `Pukul ${timeString.replace(':', '.')}` : '';
-      return [date, time].filter(Boolean).join(' · ');
-    }
+  groups.forEach((group) => {
+    const section = document.createElement('section');
+    section.className = 'task-group';
+    const heading = document.createElement('h3');
+    heading.className = 'group-heading';
+    const title = document.createElement('span');
+    const count = document.createElement('small');
+    title.textContent = group.label;
+    count.textContent = String(group.tasks.length);
+    heading.append(title, count);
+    section.appendChild(heading);
+    group.tasks.forEach((task) => section.appendChild(createTaskElement(task)));
+    taskListContainer.appendChild(section);
+  });
+  lucide.createIcons();
+}
 
-    function saveData() {
-      localStorage.setItem('azkaTasksVanilla', JSON.stringify(tasks));
-    }
+function createTaskElement(task) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'task-swipe';
+  wrapper.dataset.taskId = String(task.id);
 
-    // Start App
-    init();
+  const actions = document.createElement('div');
+  actions.className = 'swipe-actions';
+  const editAction = makeButton('swipe-edit', 'Edit tugas', 'pencil');
+  editAction.dataset.taskAction = 'edit';
+  const deleteAction = makeButton('swipe-delete', 'Hapus tugas', 'trash-2');
+  deleteAction.dataset.taskAction = 'delete';
+  [editAction, deleteAction].forEach((button) => {
+    button.dataset.taskId = String(task.id);
+    actions.appendChild(button);
+  });
+
+  const card = document.createElement('article');
+  card.className = `task-card${task.completed ? ' is-completed' : ''}`;
+  const checkButton = makeButton('task-check', task.completed ? 'Tandai belum selesai' : 'Tandai selesai', 'check');
+  checkButton.dataset.taskAction = 'complete';
+  checkButton.dataset.taskId = String(task.id);
+
+  const copy = document.createElement('div');
+  copy.className = 'task-copy';
+  const titleRow = document.createElement('div');
+  titleRow.className = 'task-title-row';
+  const title = document.createElement('p');
+  title.className = 'task-title';
+  title.textContent = task.text || '';
+  titleRow.appendChild(title);
+  copy.appendChild(titleRow);
+
+  if (task.description) {
+    const description = document.createElement('p');
+    description.className = 'task-description';
+    description.textContent = task.description;
+    copy.appendChild(description);
+  }
+
+  const meta = document.createElement('div');
+  meta.className = 'task-meta';
+  const subject = document.createElement('span');
+  subject.className = 'task-tag';
+  subject.textContent = task.subject || 'Tanpa mata kuliah';
+  meta.appendChild(subject);
+
+  const status = document.createElement('span');
+  status.className = `task-tag status-tag ${task.completed ? 'status-complete' : 'status-pending'}`;
+  status.textContent = task.completed ? 'Selesai' : 'Berjalan';
+  meta.appendChild(status);
+
+  const priorityKey = Object.prototype.hasOwnProperty.call(priorityLabels, task.priority) ? task.priority : 'medium';
+  const priority = document.createElement('span');
+  priority.className = `task-tag priority-tag priority-${priorityKey}`;
+  priority.textContent = priorityLabels[priorityKey];
+
+  if (task.deadline || task.deadlineTime) {
+    const deadline = document.createElement('span');
+    deadline.className = 'task-tag task-deadline';
+    deadline.appendChild(createIcon('calendar-clock'));
+    deadline.appendChild(document.createTextNode(formatDeadline(task.deadline, task.deadlineTime)));
+    if (task.deadline && task.deadline < localDateString()) deadline.classList.add('is-overdue');
+    else if (task.deadline === localDateString()) deadline.classList.add('is-today');
+    meta.appendChild(deadline);
+  }
+  meta.appendChild(priority);
+  copy.appendChild(meta);
+
+  const menuButton = makeButton('task-more', 'Buka tindakan tugas', 'ellipsis');
+  menuButton.dataset.taskAction = 'menu';
+  menuButton.dataset.taskId = String(task.id);
+
+  const inlineActions = document.createElement('div');
+  inlineActions.className = 'task-inline-actions';
+  const inlineEdit = makeButton('inline-action', 'Edit tugas', 'pencil');
+  inlineEdit.dataset.taskAction = 'edit';
+  const inlineDelete = makeButton('inline-action inline-delete', 'Hapus tugas', 'trash-2');
+  inlineDelete.dataset.taskAction = 'delete';
+  [inlineEdit, inlineDelete].forEach((button) => {
+    button.dataset.taskId = String(task.id);
+    inlineActions.appendChild(button);
+  });
+
+  card.append(checkButton, copy, menuButton, inlineActions);
+  wrapper.append(actions, card);
+  return wrapper;
+}
+
+function renderProgress() {
+  const completedTasks = tasks.filter((task) => task.completed);
+  const total = tasks.length;
+  const percent = total ? Math.round((completedTasks.length / total) * 100) : 0;
+  animateCount(document.getElementById('totalCount'), total);
+  animateCount(document.getElementById('pendingCount'), total - completedTasks.length);
+  animateCount(document.getElementById('completedCount'), completedTasks.length);
+  animateCount(document.getElementById('progressPercent'), percent, '%');
+  animateCount(document.getElementById('ringPercent'), percent, '%');
+  document.getElementById('progressFill').style.width = `${percent}%`;
+  document.getElementById('progressBar').setAttribute('aria-valuenow', String(percent));
+  document.getElementById('progressRing').style.setProperty('--progress', `${percent}%`);
+  document.getElementById('progressRing').setAttribute('aria-label', `${percent}% tugas selesai`);
+
+  gardenContainer.replaceChildren();
+  if (!completedTasks.length) {
+    const empty = document.createElement('p');
+    empty.className = 'completed-empty';
+    empty.textContent = 'Tugas yang selesai akan tersimpan di sini.';
+    gardenContainer.appendChild(empty);
+    return;
+  }
+
+  completedTasks.forEach((task, index) => {
+    const item = document.createElement('div');
+    item.className = 'completed-item';
+    item.style.animationDelay = `${Math.min(index, 8) * 35}ms`;
+    const check = document.createElement('span');
+    check.className = 'completed-check';
+    check.appendChild(createIcon('check'));
+    const copy = document.createElement('div');
+    copy.className = 'completed-copy';
+    const subject = document.createElement('div');
+    subject.className = 'completed-subject';
+    subject.textContent = task.subject || 'Tanpa mata kuliah';
+    const title = document.createElement('p');
+    title.className = 'completed-title';
+    title.textContent = task.text || '';
+    copy.append(subject, title);
+    item.append(check, copy);
+    gardenContainer.appendChild(item);
+  });
+  lucide.createIcons();
+}
+
+function animateCount(element, value, suffix = '') {
+  const previousFrame = countAnimations.get(element);
+  if (previousFrame) window.cancelAnimationFrame(previousFrame);
+  const startValue = Number.parseInt(element.textContent, 10) || 0;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || startValue === value) {
+    countAnimations.delete(element);
+    element.textContent = `${value}${suffix}`;
+    return;
+  }
+
+  const startTime = performance.now();
+  const duration = 320;
+  function update(now) {
+    const progress = Math.min((now - startTime) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    element.textContent = `${Math.round(startValue + (value - startValue) * eased)}${suffix}`;
+    if (progress < 1) countAnimations.set(element, window.requestAnimationFrame(update));
+    else countAnimations.delete(element);
+  }
+  countAnimations.set(element, window.requestAnimationFrame(update));
+}
+
+function render() {
+  renderTasks();
+  renderProgress();
+  localStorage.setItem('azkaTasksVanilla', JSON.stringify(tasks));
+}
+
+function toggleComplete(taskId) {
+  const task = tasks.find((item) => item.id === taskId);
+  if (!task) return;
+  task.completed = !task.completed;
+  closeSwipeActions();
+  render();
+  showToast(task.completed ? 'Tugas ditandai selesai.' : 'Tugas dikembalikan ke daftar.');
+}
+
+function deleteTask(taskId) {
+  tasks = tasks.filter((task) => task.id !== taskId);
+  closeSwipeActions();
+  render();
+  showToast('Tugas berhasil dihapus.');
+}
+
+function formatDeadline(dateString, timeString) {
+  const parts = [];
+  if (dateString) {
+    const [year, month, day] = dateString.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    parts.push(new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(date));
+  }
+  if (timeString) parts.push(timeString.replace(':', '.'));
+  return parts.join(' · ');
+}
+
+function showToast(message) {
+  window.clearTimeout(toastTimeout);
+  toastRegion.replaceChildren();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.appendChild(createIcon('circle-check'));
+  const text = document.createElement('span');
+  text.textContent = message;
+  toast.appendChild(text);
+  toastRegion.appendChild(toast);
+  lucide.createIcons();
+  toastTimeout = window.setTimeout(() => {
+    toast.classList.add('toast-out');
+    window.setTimeout(() => toast.remove(), 190);
+  }, 2500);
+}
+
+function setTheme(theme) {
+  document.body.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#0b1120' : '#f7f9fc');
+  const iconName = theme === 'dark' ? 'sun' : 'moon';
+  const label = theme === 'dark' ? 'Aktifkan tema terang' : 'Aktifkan tema gelap';
+  themeToggle.replaceChildren(createIcon(iconName));
+  themeToggle.setAttribute('aria-label', label);
+  navThemeButton.replaceChildren(createIcon(iconName));
+  const themeLabel = document.createElement('span');
+  themeLabel.textContent = 'Tema';
+  navThemeButton.appendChild(themeLabel);
+  lucide.createIcons();
+}
+
+function toggleTheme() {
+  setTheme(document.body.dataset.theme === 'dark' ? 'light' : 'dark');
+}
+
+initialize();
