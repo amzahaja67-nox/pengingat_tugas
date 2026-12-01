@@ -8,6 +8,7 @@ const subjects = [
   'Sistem Pendukung Keputusan'
 ];
 const subjectPickerItems = subjects.map((subject) => ({ value: subject, label: subject }));
+const subjectFilterItems = [{ value: '', label: 'Semua mata kuliah' }, ...subjectPickerItems];
 
 const priorityLabels = {
   low: 'Rendah',
@@ -24,8 +25,13 @@ const routeTitles = {
   settings: 'Pengaturan'
 };
 
+const WHEEL_ITEM_HEIGHT = 44;
+
+const taskForm = document.getElementById('taskForm');
+const taskInput = document.getElementById('taskInput');
+const taskInputError = document.getElementById('taskInputError');
+const descriptionInput = document.getElementById('descriptionInput');
 const subjectInput = document.getElementById('subjectInput');
-const subjectFilter = document.getElementById('taskSubjectFilter');
 const subjectPickerDialog = document.getElementById('subjectPickerDialog');
 const subjectPickerTrigger = document.getElementById('subjectPickerTrigger');
 const subjectPickerValue = document.getElementById('subjectPickerValue');
@@ -33,13 +39,44 @@ const subjectPickerError = document.getElementById('subjectPickerError');
 const subjectPickerOptions = document.getElementById('subjectPickerOptions');
 const subjectPickerEmpty = document.getElementById('subjectPickerEmpty');
 const subjectPickerSearch = document.getElementById('subjectSearch');
-const taskForm = document.getElementById('taskForm');
-const taskInput = document.getElementById('taskInput');
-const descriptionInput = document.getElementById('descriptionInput');
+const clearSubjectSearchBtn = document.getElementById('clearSubjectSearch');
+
+const taskSearchInput = document.getElementById('taskSearch');
+const clearTaskSearchBtn = document.getElementById('clearTaskSearch');
+const subjectFilterTrigger = document.getElementById('subjectFilterTrigger');
+const subjectFilterLabel = document.getElementById('subjectFilterLabel');
+const subjectFilterPopover = document.getElementById('subjectFilterPopover');
+const subjectFilterDialog = document.getElementById('subjectFilterDialog');
+const subjectFilterSheetOptions = document.getElementById('subjectFilterSheetOptions');
+
 const deadlineInput = document.getElementById('deadlineInput');
+const deadlinePickerField = deadlineInput.closest('.picker-field') || document.getElementById('deadlinePickerTrigger').parentElement;
+const deadlinePickerTrigger = document.getElementById('deadlinePickerTrigger');
+const deadlinePickerValue = document.getElementById('deadlinePickerValue');
+const clearDeadlineBtn = document.getElementById('clearDeadlineBtn');
+const datePickerDialog = document.getElementById('datePickerDialog');
+const dpMonthLabel = document.getElementById('dpMonthLabel');
+const dpCalendarGrid = document.getElementById('dpCalendarGrid');
+const datePresetClear = document.getElementById('datePresetClear');
+
 const deadlineTimeInput = document.getElementById('deadlineTimeInput');
+const deadlineTimeField = document.getElementById('deadlineTimeTrigger').parentElement;
+const deadlineTimeTrigger = document.getElementById('deadlineTimeTrigger');
+const deadlineTimeValue = document.getElementById('deadlineTimeValue');
+const clearDeadlineTimeBtn = document.getElementById('clearDeadlineTimeBtn');
+const timePickerDialog = document.getElementById('timePickerDialog');
+const hourWheel = document.getElementById('hourWheel');
+const minuteWheel = document.getElementById('minuteWheel');
+const timePreviewHour = document.getElementById('timePreviewHour');
+const timePreviewMinute = document.getElementById('timePreviewMinute');
+
+const taskStatusRow = document.getElementById('taskStatusRow');
+const taskCompletedToggle = document.getElementById('taskCompletedToggle');
+const taskStatusHint = document.getElementById('taskStatusHint');
+
 const taskDialog = document.getElementById('taskDialog');
 const deleteDialog = document.getElementById('deleteDialog');
+const taskContextMenu = document.getElementById('taskContextMenu');
 const toastRegion = document.getElementById('toastRegion');
 const calendarGrid = document.getElementById('calendarGrid');
 const taskContainers = [
@@ -59,17 +96,43 @@ let completionAnimationTaskId = null;
 let hasStaggeredTaskList = false;
 let selectedCalendarDate = localDateString();
 let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let dpMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let pendingHour = '23';
+let pendingMinute = '59';
 let toastTimeout;
-let pickerCloseTimeout;
 let touchStart = null;
 let openSwipeElement = null;
+let activePopover = null;
+let activePopoverTrigger = null;
+
 const countAnimations = new WeakMap();
+const dialogCloseTimers = new WeakMap();
+const popoverCloseTimers = new WeakMap();
+const wheelScrollTimers = new WeakMap();
+
+function prefersReducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function isMobileViewport() {
+  return window.matchMedia('(max-width: 680px)').matches;
+}
 
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function addDays(date, days) {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+  return next;
+}
+
+function parseLocalDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
 }
 
 function createIcon(name, className) {
@@ -84,18 +147,155 @@ function makeButton(className, label, iconName, action, taskId) {
   button.type = 'button';
   button.className = className;
   button.setAttribute('aria-label', label);
-  button.title = label;
   if (action) button.dataset.taskAction = action;
   if (taskId !== undefined) button.dataset.taskId = String(taskId);
   if (iconName) button.appendChild(createIcon(iconName));
   return button;
 }
 
+/* Unified Dialog / Bottom Sheet Controller */
+function openDialog(dialog, triggerEl = null) {
+  const pendingTimer = dialogCloseTimers.get(dialog);
+  if (pendingTimer) {
+    window.clearTimeout(pendingTimer);
+    dialogCloseTimers.delete(dialog);
+  }
+  dialog.classList.remove('is-closing');
+  if (!dialog.open) dialog.showModal();
+  if (triggerEl) triggerEl.setAttribute('aria-expanded', 'true');
+}
+
+function closeDialog(dialog, triggerEl = null) {
+  if (!dialog.open || dialog.classList.contains('is-closing')) return;
+  dialog.classList.add('is-closing');
+  if (triggerEl) triggerEl.setAttribute('aria-expanded', 'false');
+  const delay = prefersReducedMotion() ? 0 : 200;
+  const timer = window.setTimeout(() => {
+    dialogCloseTimers.delete(dialog);
+    if (dialog.open) dialog.close();
+  }, delay);
+  dialogCloseTimers.set(dialog, timer);
+}
+
+function registerDialogDismiss(dialog, onClosed = null, triggerEl = null) {
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) closeDialog(dialog, triggerEl);
+  });
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeDialog(dialog, triggerEl);
+  });
+  dialog.addEventListener('close', () => {
+    const pendingTimer = dialogCloseTimers.get(dialog);
+    if (pendingTimer) {
+      window.clearTimeout(pendingTimer);
+      dialogCloseTimers.delete(dialog);
+    }
+    dialog.classList.remove('is-closing');
+    if (triggerEl) triggerEl.setAttribute('aria-expanded', 'false');
+    if (onClosed) onClosed();
+  });
+}
+
+/* Unified Floating Popover & Context Menu Controller */
+function openPopover(popover, anchor, triggerEl = null, align = 'end') {
+  if (activePopover && activePopover !== popover) {
+    closePopover(activePopover, true);
+  }
+  const timer = popoverCloseTimers.get(popover);
+  if (timer) {
+    window.clearTimeout(timer);
+    popoverCloseTimers.delete(popover);
+  }
+  popover.classList.remove('is-closing');
+  popover.hidden = false;
+  activePopover = popover;
+  activePopoverTrigger = triggerEl;
+  if (triggerEl) triggerEl.setAttribute('aria-expanded', 'true');
+
+  positionPopover(popover, anchor, align);
+}
+
+function positionPopover(popover, anchor, align = 'end') {
+  const margin = 12;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  if (anchor instanceof Element) {
+    const rect = anchor.getBoundingClientRect();
+    if (popover === subjectFilterPopover) {
+      popover.style.width = `${Math.max(rect.width, 220)}px`;
+    } else {
+      popover.style.width = '';
+    }
+    const popRect = popover.getBoundingClientRect();
+    let left = align === 'start' ? rect.left : rect.right - popRect.width;
+    left = Math.max(margin, Math.min(left, vw - popRect.width - margin));
+
+    const spaceBelow = vh - rect.bottom - margin;
+    const spaceAbove = rect.top - margin;
+    let top;
+    let originY = 'top';
+    if (spaceBelow >= popRect.height || spaceBelow >= spaceAbove) {
+      top = Math.min(rect.bottom + 6, vh - popRect.height - margin);
+    } else {
+      top = Math.max(margin, rect.top - popRect.height - 6);
+      originY = 'bottom';
+    }
+    const originX = align === 'start' ? 'left' : 'right';
+    popover.style.transformOrigin = `${originY} ${originX}`;
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+  } else if (anchor && typeof anchor.x === 'number' && typeof anchor.y === 'number') {
+    popover.style.width = '';
+    const popRect = popover.getBoundingClientRect();
+    const left = Math.max(margin, Math.min(anchor.x, vw - popRect.width - margin));
+    const flipY = anchor.y + popRect.height + margin > vh;
+    const top = flipY
+      ? Math.max(margin, anchor.y - popRect.height)
+      : Math.max(margin, Math.min(anchor.y, vh - popRect.height - margin));
+    popover.style.transformOrigin = `${flipY ? 'bottom' : 'top'} left`;
+    popover.style.left = `${Math.round(left)}px`;
+    popover.style.top = `${Math.round(top)}px`;
+  }
+}
+
+function closePopover(popover = activePopover, immediate = false) {
+  if (!popover || popover.hidden) return;
+  const timer = popoverCloseTimers.get(popover);
+  if (timer) {
+    window.clearTimeout(timer);
+    popoverCloseTimers.delete(popover);
+  }
+  if (activePopoverTrigger) {
+    activePopoverTrigger.setAttribute('aria-expanded', 'false');
+    activePopoverTrigger = null;
+  }
+  document.querySelectorAll('.task-card.is-context-open').forEach((card) => card.classList.remove('is-context-open'));
+
+  if (immediate || prefersReducedMotion()) {
+    popover.classList.remove('is-closing');
+    popover.hidden = true;
+    if (activePopover === popover) activePopover = null;
+    return;
+  }
+
+  popover.classList.add('is-closing');
+  const closeTimer = window.setTimeout(() => {
+    popoverCloseTimers.delete(popover);
+    popover.classList.remove('is-closing');
+    popover.hidden = true;
+    if (activePopover === popover) activePopover = null;
+  }, 145);
+  popoverCloseTimers.set(popover, closeTimer);
+}
+
+/* Reusable Choice Sheet Renderer */
 function renderChoiceSheetOptions(container, emptyState, options, query, selectedValue, onSelect) {
   const normalizedQuery = query.trim().toLocaleLowerCase('id-ID');
   const matchingOptions = options.filter((option) => option.label.toLocaleLowerCase('id-ID').includes(normalizedQuery));
   container.replaceChildren();
-  emptyState.hidden = matchingOptions.length > 0;
+  if (emptyState) emptyState.hidden = matchingOptions.length > 0;
 
   matchingOptions.forEach((option) => {
     const isSelected = option.value === selectedValue;
@@ -118,6 +318,7 @@ function renderChoiceSheetOptions(container, emptyState, options, query, selecte
   lucide.createIcons();
 }
 
+/* Subject Picker (Task Form) */
 function renderSubjectPickerOptions() {
   renderChoiceSheetOptions(
     subjectPickerOptions,
@@ -130,47 +331,343 @@ function renderSubjectPickerOptions() {
 }
 
 function updateSubjectPickerValue() {
-  const selectedSubject = subjectInput.value;
-  subjectPickerValue.textContent = selectedSubject || 'Pilih Mata Kuliah';
-  subjectPickerTrigger.classList.toggle('has-value', Boolean(selectedSubject));
-  subjectPickerTrigger.setAttribute('aria-label', selectedSubject ? `Mata kuliah: ${selectedSubject}` : 'Pilih Mata Kuliah');
+  const value = subjectInput.value;
+  subjectPickerValue.textContent = value || 'Pilih Mata Kuliah';
+  subjectPickerTrigger.classList.toggle('has-value', Boolean(value));
+  subjectPickerTrigger.setAttribute('aria-label', value ? `Mata kuliah: ${value}` : 'Pilih Mata Kuliah');
   renderSubjectPickerOptions();
 }
 
 function openSubjectPicker() {
-  window.clearTimeout(pickerCloseTimeout);
-  subjectPickerDialog.classList.remove('is-closing');
   subjectPickerSearch.value = '';
+  clearSubjectSearchBtn.hidden = true;
   renderSubjectPickerOptions();
-  if (!subjectPickerDialog.open) subjectPickerDialog.showModal();
-  subjectPickerTrigger.setAttribute('aria-expanded', 'true');
-}
-
-function closeSubjectPicker() {
-  if (!subjectPickerDialog.open || subjectPickerDialog.classList.contains('is-closing')) return;
-  subjectPickerDialog.classList.add('is-closing');
-  subjectPickerTrigger.setAttribute('aria-expanded', 'false');
-  const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 210;
-  pickerCloseTimeout = window.setTimeout(() => {
-    if (subjectPickerDialog.open) subjectPickerDialog.close();
-  }, delay);
+  openDialog(subjectPickerDialog, subjectPickerTrigger);
 }
 
 function selectSubject(value) {
   subjectInput.value = value;
   subjectPickerError.hidden = true;
+  subjectPickerTrigger.classList.remove('is-invalid');
   updateSubjectPickerValue();
-  closeSubjectPicker();
+  closeDialog(subjectPickerDialog, subjectPickerTrigger);
+}
+
+/* Custom Subject Filter (Tasks Page) */
+function updateSubjectFilterUI() {
+  subjectFilterLabel.textContent = selectedSubject || 'Semua mata kuliah';
+  subjectFilterTrigger.classList.toggle('has-value', Boolean(selectedSubject));
+  subjectFilterTrigger.setAttribute('aria-label', selectedSubject ? `Filter mata kuliah: ${selectedSubject}` : 'Filter mata kuliah');
+}
+
+function selectSubjectFilter(value) {
+  selectedSubject = value;
+  updateSubjectFilterUI();
+  closePopover(subjectFilterPopover);
+  closeDialog(subjectFilterDialog, subjectFilterTrigger);
+  renderTasksPage();
+}
+
+function openSubjectFilter() {
+  if (isMobileViewport()) {
+    renderChoiceSheetOptions(
+      subjectFilterSheetOptions,
+      null,
+      subjectFilterItems,
+      '',
+      selectedSubject,
+      selectSubjectFilter
+    );
+    openDialog(subjectFilterDialog, subjectFilterTrigger);
+    return;
+  }
+
+  if (activePopover === subjectFilterPopover && !subjectFilterPopover.hidden) {
+    closePopover(subjectFilterPopover);
+    return;
+  }
+
+  subjectFilterPopover.replaceChildren();
+  subjectFilterItems.forEach((item) => {
+    const isSelected = item.value === selectedSubject;
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = `popover-option${isSelected ? ' is-selected' : ''}`;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', String(isSelected));
+    const label = document.createElement('span');
+    label.textContent = item.label;
+    option.appendChild(label);
+    if (isSelected) option.appendChild(createIcon('check'));
+    option.addEventListener('click', () => selectSubjectFilter(item.value));
+    subjectFilterPopover.appendChild(option);
+  });
+  lucide.createIcons();
+  openPopover(subjectFilterPopover, subjectFilterTrigger, subjectFilterTrigger, 'start');
+}
+
+/* Custom Date Picker */
+function updateDeadlineTriggerUI() {
+  const value = deadlineInput.value;
+  if (value) {
+    const date = parseLocalDate(value);
+    deadlinePickerValue.textContent = new Intl.DateTimeFormat('id-ID', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }).format(date);
+  } else {
+    deadlinePickerValue.textContent = 'Pilih tanggal';
+  }
+  deadlinePickerTrigger.classList.toggle('has-value', Boolean(value));
+  deadlinePickerField.classList.toggle('has-value', Boolean(value));
+  clearDeadlineBtn.hidden = !value;
+}
+
+function renderDatePicker() {
+  const year = dpMonth.getFullYear();
+  const month = dpMonth.getMonth();
+  dpMonthLabel.textContent = new Intl.DateTimeFormat('id-ID', {
+    month: 'long',
+    year: 'numeric'
+  }).format(dpMonth);
+
+  const selectedValue = deadlineInput.value;
+  const todayValue = localDateString();
+  const tomorrowValue = localDateString(addDays(new Date(), 1));
+  const nextWeekValue = localDateString(addDays(new Date(), 7));
+
+  datePresetClear.hidden = !selectedValue;
+  datePickerDialog.querySelectorAll('[data-date-preset]').forEach((chip) => {
+    const preset = chip.dataset.datePreset;
+    const target = preset === 'today' ? todayValue : preset === 'tomorrow' ? tomorrowValue : nextWeekValue;
+    chip.classList.toggle('is-active', selectedValue === target);
+  });
+
+  dpCalendarGrid.replaceChildren();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+
+  for (let blank = 0; blank < firstWeekday; blank += 1) {
+    const blankEl = document.createElement('span');
+    blankEl.className = 'calendar-day is-outside';
+    blankEl.setAttribute('aria-hidden', 'true');
+    dpCalendarGrid.appendChild(blankEl);
+  }
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const date = new Date(year, month, day);
+    const dateStr = localDateString(date);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'calendar-day';
+    button.dataset.dpDate = dateStr;
+    button.setAttribute('aria-label', new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(date));
+    button.setAttribute('aria-pressed', String(dateStr === selectedValue));
+    if (dateStr === todayValue) button.classList.add('is-today');
+    if (dateStr === selectedValue) button.classList.add('is-selected');
+    const number = document.createElement('span');
+    number.textContent = String(day);
+    button.appendChild(number);
+    if (tasks.some((task) => task.deadline === dateStr && !task.completed)) {
+      const dot = document.createElement('span');
+      dot.className = 'calendar-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      button.appendChild(dot);
+    }
+    dpCalendarGrid.appendChild(button);
+  }
+}
+
+function openDatePicker() {
+  const baseDate = deadlineInput.value ? parseLocalDate(deadlineInput.value) : new Date();
+  dpMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
+  renderDatePicker();
+  openDialog(datePickerDialog, deadlinePickerTrigger);
+}
+
+function setDeadlineDate(value) {
+  deadlineInput.value = value;
+  updateDeadlineTriggerUI();
+  closeDialog(datePickerDialog, deadlinePickerTrigger);
+}
+
+/* Custom iOS Time Picker */
+function buildTimeWheels() {
+  hourWheel.replaceChildren();
+  for (let h = 0; h < 24; h += 1) {
+    const val = String(h).padStart(2, '0');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'time-wheel-item';
+    btn.dataset.wheelValue = val;
+    btn.setAttribute('role', 'option');
+    btn.textContent = val;
+    btn.addEventListener('click', () => {
+      pendingHour = val;
+      scrollWheelToValue(hourWheel, h, true);
+      syncTimeWheelSelection();
+    });
+    hourWheel.appendChild(btn);
+  }
+
+  minuteWheel.replaceChildren();
+  for (let m = 0; m < 60; m += 1) {
+    const val = String(m).padStart(2, '0');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'time-wheel-item';
+    btn.dataset.wheelValue = val;
+    btn.setAttribute('role', 'option');
+    btn.textContent = val;
+    btn.addEventListener('click', () => {
+      pendingMinute = val;
+      scrollWheelToValue(minuteWheel, m, true);
+      syncTimeWheelSelection();
+    });
+    minuteWheel.appendChild(btn);
+  }
+}
+
+function scrollWheelToValue(wheel, index, smooth = false) {
+  wheel.scrollTo({
+    top: index * WHEEL_ITEM_HEIGHT,
+    behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto'
+  });
+}
+
+function syncTimeWheelSelection() {
+  timePreviewHour.textContent = pendingHour;
+  timePreviewMinute.textContent = pendingMinute;
+
+  hourWheel.querySelectorAll('.time-wheel-item').forEach((item) => {
+    const selected = item.dataset.wheelValue === pendingHour;
+    item.classList.toggle('is-selected', selected);
+    item.setAttribute('aria-selected', String(selected));
+  });
+  minuteWheel.querySelectorAll('.time-wheel-item').forEach((item) => {
+    const selected = item.dataset.wheelValue === pendingMinute;
+    item.classList.toggle('is-selected', selected);
+    item.setAttribute('aria-selected', String(selected));
+  });
+
+  const currentVal = `${pendingHour}:${pendingMinute}`;
+  timePickerDialog.querySelectorAll('[data-time-preset]').forEach((chip) => {
+    chip.classList.toggle('is-active', chip.dataset.timePreset === currentVal);
+  });
+}
+
+function handleWheelScroll(wheel, isHour) {
+  const existing = wheelScrollTimers.get(wheel);
+  if (existing) window.cancelAnimationFrame(existing);
+  const frame = window.requestAnimationFrame(() => {
+    const maxIndex = isHour ? 23 : 59;
+    const index = Math.max(0, Math.min(maxIndex, Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT)));
+    const formatted = String(index).padStart(2, '0');
+    if (isHour) pendingHour = formatted;
+    else pendingMinute = formatted;
+    syncTimeWheelSelection();
+  });
+  wheelScrollTimers.set(wheel, frame);
+}
+
+function updateDeadlineTimeUI() {
+  const value = deadlineTimeInput.value;
+  deadlineTimeValue.textContent = value ? value.replace(':', '.') : 'Pilih jam';
+  deadlineTimeTrigger.classList.toggle('has-value', Boolean(value));
+  deadlineTimeField.classList.toggle('has-value', Boolean(value));
+  clearDeadlineTimeBtn.hidden = !value;
+}
+
+function openTimePicker() {
+  const current = deadlineTimeInput.value || '23:59';
+  const [hh = '23', mm = '59'] = current.split(':');
+  pendingHour = hh.padStart(2, '0');
+  pendingMinute = mm.padStart(2, '0');
+  document.getElementById('clearTimeInPicker').hidden = !deadlineTimeInput.value;
+  syncTimeWheelSelection();
+  openDialog(timePickerDialog, deadlineTimeTrigger);
+  window.requestAnimationFrame(() => {
+    scrollWheelToValue(hourWheel, Number.parseInt(pendingHour, 10) || 0, false);
+    scrollWheelToValue(minuteWheel, Number.parseInt(pendingMinute, 10) || 0, false);
+  });
+}
+
+function setDeadlineTime(value) {
+  deadlineTimeInput.value = value;
+  updateDeadlineTimeUI();
+  closeDialog(timePickerDialog, deadlineTimeTrigger);
+}
+
+/* Task Context Menu (Floating Popover) */
+function openTaskContextMenu(taskId, anchorOrPoint, triggerEl = null) {
+  const task = findTaskById(taskId);
+  if (!task) return;
+
+  if (activePopover === taskContextMenu && activePopoverTrigger && activePopoverTrigger === triggerEl && !taskContextMenu.hidden) {
+    closePopover(taskContextMenu);
+    return;
+  }
+
+  closeTaskActions();
+  taskContextMenu.replaceChildren();
+
+  const toggleItem = document.createElement('button');
+  toggleItem.type = 'button';
+  toggleItem.className = 'context-menu-item';
+  toggleItem.setAttribute('role', 'menuitem');
+  toggleItem.append(
+    createIcon(task.completed ? 'rotate-ccw' : 'check-circle-2'),
+    document.createTextNode(task.completed ? 'Tandai aktif' : 'Tandai selesai')
+  );
+  toggleItem.addEventListener('click', () => {
+    closePopover(taskContextMenu);
+    toggleComplete(task.id);
+  });
+
+  const editItem = document.createElement('button');
+  editItem.type = 'button';
+  editItem.className = 'context-menu-item';
+  editItem.setAttribute('role', 'menuitem');
+  editItem.append(createIcon('pencil'), document.createTextNode('Edit tugas'));
+  editItem.addEventListener('click', () => {
+    closePopover(taskContextMenu);
+    openTaskForm(task);
+  });
+
+  const divider = document.createElement('div');
+  divider.className = 'context-menu-divider';
+  divider.setAttribute('role', 'separator');
+
+  const deleteItem = document.createElement('button');
+  deleteItem.type = 'button';
+  deleteItem.className = 'context-menu-item is-danger';
+  deleteItem.setAttribute('role', 'menuitem');
+  deleteItem.append(createIcon('trash-2'), document.createTextNode('Hapus tugas'));
+  deleteItem.addEventListener('click', () => {
+    closePopover(taskContextMenu);
+    requestDelete(task.id);
+  });
+
+  taskContextMenu.append(toggleItem, editItem, divider, deleteItem);
+  lucide.createIcons();
+
+  const wrapper = document.querySelector(`.task-swipe[data-task-id="${CSS.escape(String(task.id))}"]`);
+  if (wrapper) {
+    const card = wrapper.querySelector('.task-card');
+    if (card) card.classList.add('is-context-open');
+  }
+
+  openPopover(taskContextMenu, anchorOrPoint, triggerEl, 'end');
 }
 
 function initialize() {
-  subjects.forEach((subject) => {
-    const filterOption = document.createElement('option');
-    filterOption.value = subject;
-    filterOption.textContent = subject;
-    subjectFilter.appendChild(filterOption);
-  });
+  buildTimeWheels();
   renderSubjectPickerOptions();
+  updateSubjectFilterUI();
+  updateDeadlineTriggerUI();
+  updateDeadlineTimeUI();
 
   const savedTasks = localStorage.getItem('azkaTasksVanilla');
   if (savedTasks) {
@@ -201,34 +698,98 @@ function bindEvents() {
   });
 
   document.querySelectorAll('[data-close-dialog]').forEach((button) => {
-    button.addEventListener('click', () => taskDialog.close());
+    button.addEventListener('click', () => closeDialog(taskDialog));
   });
-
-  taskDialog.addEventListener('click', (event) => {
-    if (event.target === taskDialog) taskDialog.close();
-  });
-  taskDialog.addEventListener('close', resetTaskForm);
+  registerDialogDismiss(taskDialog, resetTaskForm);
 
   taskForm.addEventListener('submit', handleTaskSubmit);
-  subjectPickerTrigger.addEventListener('click', openSubjectPicker);
-  document.getElementById('closeSubjectPicker').addEventListener('click', closeSubjectPicker);
-  subjectPickerSearch.addEventListener('input', renderSubjectPickerOptions);
-  subjectPickerDialog.addEventListener('click', (event) => {
-    if (event.target === subjectPickerDialog) closeSubjectPicker();
-  });
-  subjectPickerDialog.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    closeSubjectPicker();
-  });
-  subjectPickerDialog.addEventListener('close', () => {
-    window.clearTimeout(pickerCloseTimeout);
-    pickerCloseTimeout = undefined;
-    subjectPickerDialog.classList.remove('is-closing');
-    subjectPickerTrigger.setAttribute('aria-expanded', 'false');
-    subjectPickerSearch.value = '';
-    renderSubjectPickerOptions();
+  taskInput.addEventListener('input', () => {
+    if (taskInput.value.trim()) {
+      taskInput.classList.remove('is-invalid');
+      taskInputError.hidden = true;
+    }
   });
 
+  taskCompletedToggle.addEventListener('change', () => {
+    taskStatusHint.textContent = taskCompletedToggle.checked
+      ? 'Tugas ditandai selesai'
+      : 'Tugas masih aktif dikerjakan';
+  });
+
+  /* Subject Picker */
+  subjectPickerTrigger.addEventListener('click', openSubjectPicker);
+  document.getElementById('closeSubjectPicker').addEventListener('click', () => closeDialog(subjectPickerDialog, subjectPickerTrigger));
+  subjectPickerSearch.addEventListener('input', () => {
+    clearSubjectSearchBtn.hidden = !subjectPickerSearch.value;
+    renderSubjectPickerOptions();
+  });
+  clearSubjectSearchBtn.addEventListener('click', () => {
+    subjectPickerSearch.value = '';
+    clearSubjectSearchBtn.hidden = true;
+    renderSubjectPickerOptions();
+    subjectPickerSearch.focus();
+  });
+  registerDialogDismiss(subjectPickerDialog, () => {
+    subjectPickerSearch.value = '';
+    clearSubjectSearchBtn.hidden = true;
+    renderSubjectPickerOptions();
+  }, subjectPickerTrigger);
+
+  /* Subject Filter (Select replacement) */
+  subjectFilterTrigger.addEventListener('click', openSubjectFilter);
+  document.getElementById('closeSubjectFilterSheet').addEventListener('click', () => closeDialog(subjectFilterDialog, subjectFilterTrigger));
+  registerDialogDismiss(subjectFilterDialog, null, subjectFilterTrigger);
+
+  /* Date Picker */
+  deadlinePickerTrigger.addEventListener('click', openDatePicker);
+  clearDeadlineBtn.addEventListener('click', () => {
+    deadlineInput.value = '';
+    updateDeadlineTriggerUI();
+  });
+  document.getElementById('closeDatePicker').addEventListener('click', () => closeDialog(datePickerDialog, deadlinePickerTrigger));
+  document.getElementById('dpPrevMonth').addEventListener('click', () => {
+    dpMonth = new Date(dpMonth.getFullYear(), dpMonth.getMonth() - 1, 1);
+    renderDatePicker();
+  });
+  document.getElementById('dpNextMonth').addEventListener('click', () => {
+    dpMonth = new Date(dpMonth.getFullYear(), dpMonth.getMonth() + 1, 1);
+    renderDatePicker();
+  });
+  dpCalendarGrid.addEventListener('click', (event) => {
+    const dayBtn = event.target.closest('[data-dp-date]');
+    if (!dayBtn) return;
+    setDeadlineDate(dayBtn.dataset.dpDate);
+  });
+  datePickerDialog.querySelectorAll('[data-date-preset]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const preset = chip.dataset.datePreset;
+      const now = new Date();
+      const target = preset === 'today' ? now : preset === 'tomorrow' ? addDays(now, 1) : addDays(now, 7);
+      setDeadlineDate(localDateString(target));
+    });
+  });
+  datePresetClear.addEventListener('click', () => setDeadlineDate(''));
+  registerDialogDismiss(datePickerDialog, null, deadlinePickerTrigger);
+
+  /* Time Picker */
+  deadlineTimeTrigger.addEventListener('click', openTimePicker);
+  clearDeadlineTimeBtn.addEventListener('click', () => {
+    deadlineTimeInput.value = '';
+    updateDeadlineTimeUI();
+  });
+  document.getElementById('closeTimePicker').addEventListener('click', () => closeDialog(timePickerDialog, deadlineTimeTrigger));
+  hourWheel.addEventListener('scroll', () => handleWheelScroll(hourWheel, true), { passive: true });
+  minuteWheel.addEventListener('scroll', () => handleWheelScroll(minuteWheel, false), { passive: true });
+  timePickerDialog.querySelectorAll('[data-time-preset]').forEach((chip) => {
+    chip.addEventListener('click', () => setDeadlineTime(chip.dataset.timePreset));
+  });
+  document.getElementById('applyTimePicker').addEventListener('click', () => {
+    setDeadlineTime(`${pendingHour}:${pendingMinute}`);
+  });
+  document.getElementById('clearTimeInPicker').addEventListener('click', () => setDeadlineTime(''));
+  registerDialogDismiss(timePickerDialog, null, deadlineTimeTrigger);
+
+  /* Filter Chips & Task Search */
   document.querySelectorAll('.filter-chip').forEach((button) => {
     button.addEventListener('click', () => {
       activeFilter = button.dataset.filter;
@@ -237,40 +798,74 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('taskSearch').addEventListener('input', (event) => {
-    searchQuery = event.target.value.trim().toLocaleLowerCase('id-ID');
+  taskSearchInput.addEventListener('input', (event) => {
+    const raw = event.target.value;
+    clearTaskSearchBtn.hidden = !raw;
+    searchQuery = raw.trim().toLocaleLowerCase('id-ID');
     renderTasksPage();
   });
-  subjectFilter.addEventListener('change', () => {
-    selectedSubject = subjectFilter.value;
+  clearTaskSearchBtn.addEventListener('click', () => {
+    taskSearchInput.value = '';
+    clearTaskSearchBtn.hidden = true;
+    searchQuery = '';
     renderTasksPage();
+    taskSearchInput.focus();
   });
 
+  /* Task Containers & Context Menu */
   taskContainers.forEach((container) => {
     container.addEventListener('click', handleTaskListClick);
     container.addEventListener('touchstart', handleTouchStart, { passive: true });
     container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('contextmenu', (event) => {
+      const card = event.target.closest('.task-card');
+      const wrapper = event.target.closest('.task-swipe');
+      if (!card || !wrapper || event.target.closest('button')) return;
+      event.preventDefault();
+      openTaskContextMenu(wrapper.dataset.taskId, { x: event.clientX, y: event.clientY });
+    });
   });
 
   document.addEventListener('click', (event) => {
+    if (activePopover && !activePopover.hidden) {
+      const clickedInsidePopover = activePopover.contains(event.target);
+      const clickedTrigger = activePopoverTrigger && activePopoverTrigger.contains(event.target);
+      if (!clickedInsidePopover && !clickedTrigger) {
+        closePopover(activePopover);
+      }
+    }
     if (!event.target.closest('.task-swipe')) closeTaskActions();
   });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && activePopover && !activePopover.hidden) {
+      const trigger = activePopoverTrigger;
+      closePopover(activePopover);
+      if (trigger) trigger.focus();
+    }
+  });
+
+  window.addEventListener('resize', () => closePopover(activePopover, true));
+  window.addEventListener('scroll', () => {
+    if (activePopover && !activePopover.hidden) closePopover(activePopover);
+  }, { passive: true });
+
   document.addEventListener('pointerdown', handleButtonRipple, { passive: true });
 
+  /* Calendar Page */
   document.getElementById('previousMonth').addEventListener('click', () => changeCalendarMonth(-1));
   document.getElementById('nextMonth').addEventListener('click', () => changeCalendarMonth(1));
   calendarGrid.addEventListener('click', handleCalendarDateClick);
 
+  /* Theme Settings */
   document.querySelectorAll('[data-theme-option]').forEach((button) => {
     button.addEventListener('click', () => setTheme(button.dataset.themeOption));
   });
 
-  document.getElementById('cancelDelete').addEventListener('click', () => deleteDialog.close());
+  /* Delete Confirmation Dialog */
+  document.getElementById('cancelDelete').addEventListener('click', () => closeDialog(deleteDialog));
   document.getElementById('confirmDelete').addEventListener('click', confirmTaskDelete);
-  deleteDialog.addEventListener('click', (event) => {
-    if (event.target === deleteDialog) deleteDialog.close();
-  });
-  deleteDialog.addEventListener('close', () => {
+  registerDialogDismiss(deleteDialog, () => {
     pendingDeleteId = null;
   });
 
@@ -298,6 +893,7 @@ function renderRoute() {
 
   currentRoute = route;
   closeTaskActions();
+  closePopover(activePopover, true);
   if (!hasStaggeredTaskList) {
     if (route === 'home') renderHome();
     else if (route === 'tasks') renderTasksPage();
@@ -319,13 +915,18 @@ function renderRoute() {
     else item.removeAttribute('aria-current');
   });
   document.title = `${routeTitles[route]} · Pengingat Tugas`;
-  window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 }
 
 function openTaskForm(task = null) {
   taskForm.reset();
+  taskInput.classList.remove('is-invalid');
+  taskInputError.hidden = true;
   subjectPickerError.hidden = true;
+  subjectPickerTrigger.classList.remove('is-invalid');
+
   editingTaskId = task ? task.id : null;
+  document.getElementById('dialogEyebrow').textContent = task ? 'Ubah rencana' : 'Rencana baru';
   document.getElementById('dialogTitle').textContent = task ? 'Edit tugas' : 'Tugas baru';
   taskForm.querySelector('.save-button span').textContent = task ? 'Simpan perubahan' : 'Simpan tugas';
 
@@ -337,21 +938,40 @@ function openTaskForm(task = null) {
     deadlineTimeInput.value = task.deadlineTime || '';
     const priority = taskForm.querySelector(`input[name="priority"][value="${task.priority || 'medium'}"]`);
     if (priority) priority.checked = true;
+    taskStatusRow.hidden = false;
+    taskCompletedToggle.checked = Boolean(task.completed);
+    taskStatusHint.textContent = task.completed ? 'Tugas ditandai selesai' : 'Tugas masih aktif dikerjakan';
   } else {
     taskForm.querySelector('input[name="priority"][value="medium"]').checked = true;
     deadlineInput.value = currentRoute === 'calendar' ? selectedCalendarDate : '';
+    deadlineTimeInput.value = '';
+    taskStatusRow.hidden = true;
+    taskCompletedToggle.checked = false;
   }
 
   updateSubjectPickerValue();
-  if (!taskDialog.open) taskDialog.showModal();
+  updateDeadlineTriggerUI();
+  updateDeadlineTimeUI();
+  openDialog(taskDialog);
   window.requestAnimationFrame(() => taskInput.focus({ preventScroll: true }));
 }
 
 function resetTaskForm() {
   taskForm.reset();
+  taskInput.classList.remove('is-invalid');
+  taskInputError.hidden = true;
   subjectPickerError.hidden = true;
+  subjectPickerTrigger.classList.remove('is-invalid');
+  subjectInput.value = '';
+  deadlineInput.value = '';
+  deadlineTimeInput.value = '';
+  taskStatusRow.hidden = true;
+  taskCompletedToggle.checked = false;
   updateSubjectPickerValue();
+  updateDeadlineTriggerUI();
+  updateDeadlineTimeUI();
   editingTaskId = null;
+  document.getElementById('dialogEyebrow').textContent = 'Rencana baru';
   document.getElementById('dialogTitle').textContent = 'Tugas baru';
   taskForm.querySelector('.save-button span').textContent = 'Simpan tugas';
 }
@@ -360,15 +980,23 @@ function handleTaskSubmit(event) {
   event.preventDefault();
   const text = taskInput.value.trim();
   if (!text) {
-    taskInput.setCustomValidity('Nama tugas tidak boleh kosong.');
-    taskInput.reportValidity();
+    taskInput.classList.remove('is-invalid');
+    void taskInput.offsetWidth;
+    taskInput.classList.add('is-invalid');
+    taskInputError.hidden = false;
+    taskInput.focus();
     return;
   }
 
-  taskInput.setCustomValidity('');
+  taskInput.classList.remove('is-invalid');
+  taskInputError.hidden = true;
+
   const subject = subjectInput.value;
   if (!subject) {
     subjectPickerError.hidden = false;
+    subjectPickerTrigger.classList.remove('is-invalid');
+    void subjectPickerTrigger.offsetWidth;
+    subjectPickerTrigger.classList.add('is-invalid');
     openSubjectPicker();
     return;
   }
@@ -386,14 +1014,14 @@ function handleTaskSubmit(event) {
   if (editingTaskId !== null) {
     const task = findTaskById(editingTaskId);
     if (!task) {
-      taskDialog.close();
-      showToast('Tugas tidak ditemukan.');
+      closeDialog(taskDialog);
+      showToast('Tugas tidak ditemukan.', 'danger');
       return;
     }
-    Object.assign(task, taskData);
-    taskDialog.close();
+    Object.assign(task, taskData, { completed: taskCompletedToggle.checked });
+    closeDialog(taskDialog);
     render();
-    showToast('Perubahan tugas disimpan.');
+    showToast('Perubahan tugas disimpan.', 'success');
     return;
   }
 
@@ -403,15 +1031,16 @@ function handleTaskSubmit(event) {
     completed: false,
     createdAt: new Date().toISOString()
   });
-  taskDialog.close();
+  closeDialog(taskDialog);
   activeFilter = 'all';
   searchQuery = '';
   selectedSubject = '';
-  document.getElementById('taskSearch').value = '';
-  subjectFilter.value = '';
+  taskSearchInput.value = '';
+  clearTaskSearchBtn.hidden = true;
+  updateSubjectFilterUI();
   updateFilterButtons();
   render();
-  showToast('Tugas ditambahkan.');
+  showToast('Tugas ditambahkan.', 'success');
 }
 
 function findTaskById(taskId) {
@@ -432,13 +1061,8 @@ function handleTaskListClick(event) {
   }
 
   if (actionButton.dataset.taskAction === 'menu') {
-    const wasOpen = wrapper.classList.contains('is-menu-open');
-    closeTaskActions();
-    if (!wasOpen) {
-      wrapper.classList.add('is-menu-open');
-      actionButton.setAttribute('aria-expanded', 'true');
-      openSwipeElement = wrapper;
-    }
+    event.stopPropagation();
+    openTaskContextMenu(actionButton.dataset.taskId, actionButton, actionButton);
     return;
   }
 
@@ -477,15 +1101,14 @@ function handleTouchEnd(event) {
   if (Math.abs(deltaX) < 48 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return;
 
   closeTaskActions();
+  closePopover(activePopover, true);
   wrapper.classList.add(deltaX > 0 ? 'is-edit-open' : 'is-delete-open');
   openSwipeElement = wrapper;
 }
 
 function closeTaskActions() {
-  document.querySelectorAll('.task-swipe.is-menu-open, .task-swipe.is-edit-open, .task-swipe.is-delete-open').forEach((wrapper) => {
-    wrapper.classList.remove('is-menu-open', 'is-edit-open', 'is-delete-open');
-    const menuButton = wrapper.querySelector('.task-more');
-    if (menuButton) menuButton.setAttribute('aria-expanded', 'false');
+  document.querySelectorAll('.task-swipe.is-edit-open, .task-swipe.is-delete-open').forEach((wrapper) => {
+    wrapper.classList.remove('is-edit-open', 'is-delete-open');
   });
   openSwipeElement = null;
 }
@@ -495,13 +1118,13 @@ function requestDelete(taskId) {
   if (!task) return;
   pendingDeleteId = task.id;
   document.getElementById('deleteTaskName').textContent = task.text;
-  if (!deleteDialog.open) deleteDialog.showModal();
+  openDialog(deleteDialog);
 }
 
 function confirmTaskDelete() {
   if (pendingDeleteId === null) return;
   const taskId = pendingDeleteId;
-  deleteDialog.close();
+  closeDialog(deleteDialog);
   deleteTask(taskId);
 }
 
@@ -511,7 +1134,7 @@ function deleteTask(taskId) {
   if (tasks.length === originalCount) return;
   triggerHaptic(10);
   render();
-  showToast('Tugas dihapus.');
+  showToast('Tugas dihapus.', 'danger');
 }
 
 function toggleComplete(taskId) {
@@ -522,9 +1145,12 @@ function toggleComplete(taskId) {
   triggerHaptic(8);
   render();
   const allComplete = tasks.length > 0 && tasks.every((item) => item.completed);
-  showToast(task.completed
-    ? allComplete ? 'Semua tugas selesai.' : 'Tugas selesai.'
-    : 'Tugas dikembalikan.');
+  showToast(
+    task.completed
+      ? allComplete ? 'Semua tugas selesai.' : 'Tugas selesai.'
+      : 'Tugas dikembalikan.',
+    task.completed ? 'success' : 'info'
+  );
 }
 
 function updateFilterButtons() {
@@ -619,7 +1245,7 @@ function renderTasksPage() {
   const list = document.getElementById('taskListContainer');
   list.replaceChildren();
   const count = groups.reduce((sum, group) => sum + group.tasks.length, 0);
-  document.getElementById('visibleTaskCount').textContent = `${count} ${count === 1 ? 'tugas' : 'tugas'}`;
+  document.getElementById('visibleTaskCount').textContent = `${count} tugas`;
 
   if (!groups.length) {
     const message = searchQuery || selectedSubject
@@ -742,18 +1368,8 @@ function createTaskElement(task, compact = false, staggerIndex = null) {
   const menuButton = makeButton('task-more', 'Tindakan tugas', 'ellipsis', 'menu', task.id);
   menuButton.setAttribute('aria-haspopup', 'menu');
   menuButton.setAttribute('aria-expanded', 'false');
-  const menu = document.createElement('div');
-  menu.className = 'task-menu';
-  menu.setAttribute('role', 'menu');
-  const menuEdit = makeButton('menu-edit', 'Edit tugas', 'pencil', 'edit', task.id);
-  menuEdit.setAttribute('role', 'menuitem');
-  menuEdit.appendChild(document.createTextNode('Edit'));
-  const menuDelete = makeButton('menu-delete', 'Hapus tugas', 'trash-2', 'delete', task.id);
-  menuDelete.setAttribute('role', 'menuitem');
-  menuDelete.appendChild(document.createTextNode('Hapus'));
-  menu.append(menuEdit, menuDelete);
 
-  card.append(checkbox, copy, menuButton, menu);
+  card.append(checkbox, copy, menuButton);
   wrapper.append(swipeActions, card);
   return wrapper;
 }
@@ -847,11 +1463,6 @@ function changeCalendarMonth(offset) {
   renderCalendar();
 }
 
-function parseLocalDate(value) {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
 function renderProgress() {
   const completedTasks = tasks.filter((task) => task.completed);
   const total = tasks.length;
@@ -919,7 +1530,7 @@ function animateCount(element, value, suffix = '') {
   const previousFrame = countAnimations.get(element);
   if (previousFrame) window.cancelAnimationFrame(previousFrame);
   const startValue = Number.parseInt(element.textContent, 10) || 0;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || startValue === value) {
+  if (prefersReducedMotion() || startValue === value) {
     countAnimations.delete(element);
     element.textContent = `${value}${suffix}`;
     return;
@@ -967,26 +1578,47 @@ function setTheme(theme, persist = true) {
   if (persist) localStorage.setItem('azkaThemePreference', theme);
 }
 
-function showToast(message) {
+function showToast(message, variant = 'success') {
   window.clearTimeout(toastTimeout);
   toastRegion.replaceChildren();
+
+  const iconMap = {
+    success: 'circle-check',
+    info: 'info',
+    danger: 'trash-2',
+    warning: 'alert-circle'
+  };
+
   const toast = document.createElement('div');
-  toast.className = 'toast';
-  toast.appendChild(createIcon('circle-check'));
+  toast.className = `toast toast--${variant}`;
+  toast.setAttribute('role', 'status');
+
+  const iconWrap = document.createElement('span');
+  iconWrap.className = 'toast-icon';
+  iconWrap.appendChild(createIcon(iconMap[variant] || 'circle-check'));
+
   const text = document.createElement('span');
   text.textContent = message;
-  toast.appendChild(text);
+
+  toast.append(iconWrap, text);
+  toast.addEventListener('click', () => {
+    window.clearTimeout(toastTimeout);
+    toast.classList.add('toast-out');
+    window.setTimeout(() => toast.remove(), 180);
+  });
+
   toastRegion.appendChild(toast);
   lucide.createIcons();
   toastTimeout = window.setTimeout(() => {
     toast.classList.add('toast-out');
     window.setTimeout(() => toast.remove(), 180);
-  }, 2300);
+  }, 2400);
 }
 
 function handleButtonRipple(event) {
   const button = event.target.closest('button');
-  if (!button || button.disabled || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!button || button.disabled || prefersReducedMotion()) return;
+  if (button.classList.contains('time-wheel-item')) return;
   const bounds = button.getBoundingClientRect();
   const diameter = Math.max(bounds.width, bounds.height) * 2;
   const ripple = document.createElement('span');

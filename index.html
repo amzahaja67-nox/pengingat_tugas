@@ -82,16 +82,24 @@
           <label class="search-field">
             <i data-lucide="search"></i>
             <input id="taskSearch" type="search" placeholder="Cari tugas..." autocomplete="off" aria-label="Cari tugas">
+            <button class="field-clear" id="clearTaskSearch" type="button" aria-label="Hapus pencarian" hidden><i data-lucide="x"></i></button>
           </label>
-          <label class="subject-filter-wrap">
-            <span class="sr-only">Filter mata kuliah</span>
-            <select class="form-control subject-filter" id="taskSubjectFilter" aria-label="Filter mata kuliah">
-              <option value="">Semua mata kuliah</option>
-            </select>
-          </label>
+          <div class="custom-select-wrap">
+            <button
+              class="form-control select-trigger"
+              id="subjectFilterTrigger"
+              type="button"
+              aria-label="Filter mata kuliah"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+            >
+              <span class="select-trigger-label" id="subjectFilterLabel">Semua mata kuliah</span>
+              <i class="select-trigger-icon" data-lucide="chevrons-up-down"></i>
+            </button>
+          </div>
         </div>
         <div class="task-toolbar">
-          <div class="filter-chips" role="group" aria-label="Filter tugas">
+          <div class="filter-chips" role="group" aria-label="Filter status tugas">
             <button class="filter-chip is-active" type="button" aria-pressed="true" data-filter="all">Semua</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="today">Hari ini</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="upcoming">Mendatang</button>
@@ -181,36 +189,76 @@
     <a class="nav-item" href="#/settings" data-route="settings"><i data-lucide="settings-2"></i><span>Pengaturan</span></a>
   </nav>
 
-  <dialog class="task-dialog" id="taskDialog" aria-labelledby="dialogTitle">
-    <form class="task-form" id="taskForm">
+  <!-- Task Create / Edit Sheet & Modal -->
+  <dialog class="ui-sheet-dialog task-dialog" id="taskDialog" aria-labelledby="dialogTitle">
+    <form class="task-form ui-sheet-surface" id="taskForm" novalidate>
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="dialog-heading">
-        <div><p class="eyebrow">Rencana baru</p><h2 id="dialogTitle">Tugas baru</h2></div>
+        <div><p class="eyebrow" id="dialogEyebrow">Rencana baru</p><h2 id="dialogTitle">Tugas baru</h2></div>
         <button class="icon-button close-dialog" type="button" aria-label="Tutup form" data-close-dialog><i data-lucide="x"></i></button>
       </div>
+
       <label class="field-label" for="taskInput">Nama tugas</label>
-      <input class="form-control title-control" type="text" id="taskInput" placeholder="Apa yang perlu diselesaikan?" maxlength="160" required>
+      <input class="form-control title-control" type="text" id="taskInput" placeholder="Apa yang perlu diselesaikan?" maxlength="160">
+      <p class="field-error" id="taskInputError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Nama tugas tidak boleh kosong.</span></p>
+
       <label class="field-label" for="descriptionInput">Catatan <span class="optional-label">opsional</span></label>
       <textarea class="form-control description-control" id="descriptionInput" rows="3" placeholder="Detail singkat"></textarea>
+
       <label class="field-label" for="subjectPickerTrigger">Mata kuliah</label>
       <input type="hidden" id="subjectInput">
-      <button class="form-control subject-picker-trigger" id="subjectPickerTrigger" type="button" aria-label="Pilih Mata Kuliah" aria-haspopup="dialog" aria-controls="subjectPickerDialog" aria-expanded="false">
-        <span class="subject-picker-value" id="subjectPickerValue">Pilih Mata Kuliah</span><i data-lucide="chevron-down"></i>
+      <button class="form-control select-trigger subject-picker-trigger" id="subjectPickerTrigger" type="button" aria-label="Pilih Mata Kuliah" aria-haspopup="dialog" aria-controls="subjectPickerDialog" aria-expanded="false">
+        <span class="subject-picker-value" id="subjectPickerValue">Pilih Mata Kuliah</span>
+        <i class="select-trigger-icon" data-lucide="chevron-down"></i>
       </button>
-      <p class="subject-picker-error" id="subjectPickerError" hidden>Pilih mata kuliah untuk melanjutkan.</p>
+      <p class="field-error" id="subjectPickerError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Pilih mata kuliah untuk melanjutkan.</span></p>
+
       <fieldset class="priority-field">
         <legend class="field-label">Prioritas</legend>
         <div class="priority-options">
-          <label class="priority-option priority-low"><input type="radio" name="priority" value="low"><span>Rendah</span></label>
-          <label class="priority-option priority-medium"><input type="radio" name="priority" value="medium" checked><span>Sedang</span></label>
-          <label class="priority-option priority-high"><input type="radio" name="priority" value="high"><span>Tinggi</span></label>
-          <label class="priority-option priority-urgent"><input type="radio" name="priority" value="urgent"><span>Mendesak</span></label>
+          <label class="priority-option priority-low"><input type="radio" name="priority" value="low"><span class="priority-dot"></span><span>Rendah</span></label>
+          <label class="priority-option priority-medium"><input type="radio" name="priority" value="medium" checked><span class="priority-dot"></span><span>Sedang</span></label>
+          <label class="priority-option priority-high"><input type="radio" name="priority" value="high"><span class="priority-dot"></span><span>Tinggi</span></label>
+          <label class="priority-option priority-urgent"><input type="radio" name="priority" value="urgent"><span class="priority-dot"></span><span>Mendesak</span></label>
         </div>
       </fieldset>
+
       <div class="deadline-fields">
-        <div><label class="field-label" for="deadlineInput">Deadline</label><input class="form-control" type="date" id="deadlineInput" aria-label="Pilih tanggal deadline"></div>
-        <div><label class="field-label" for="deadlineTimeInput">Jam</label><input class="form-control" type="time" id="deadlineTimeInput" aria-label="Pilih jam deadline"></div>
+        <div>
+          <label class="field-label" for="deadlinePickerTrigger">Deadline</label>
+          <input type="hidden" id="deadlineInput">
+          <div class="picker-field">
+            <button class="form-control picker-trigger" id="deadlinePickerTrigger" type="button" aria-label="Pilih tanggal deadline" aria-haspopup="dialog" aria-controls="datePickerDialog" aria-expanded="false">
+              <i class="picker-leading-icon" data-lucide="calendar"></i>
+              <span class="picker-trigger-value" id="deadlinePickerValue">Pilih tanggal</span>
+            </button>
+            <button class="picker-clear-btn" id="clearDeadlineBtn" type="button" aria-label="Hapus tanggal deadline" hidden><i data-lucide="x"></i></button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="deadlineTimeTrigger">Jam</label>
+          <input type="hidden" id="deadlineTimeInput">
+          <div class="picker-field">
+            <button class="form-control picker-trigger" id="deadlineTimeTrigger" type="button" aria-label="Pilih jam deadline" aria-haspopup="dialog" aria-controls="timePickerDialog" aria-expanded="false">
+              <i class="picker-leading-icon" data-lucide="clock"></i>
+              <span class="picker-trigger-value" id="deadlineTimeValue">Pilih jam</span>
+            </button>
+            <button class="picker-clear-btn" id="clearDeadlineTimeBtn" type="button" aria-label="Hapus jam deadline" hidden><i data-lucide="x"></i></button>
+          </div>
+        </div>
       </div>
+
+      <div class="status-switch-row" id="taskStatusRow" hidden>
+        <div class="status-switch-copy">
+          <span class="field-label status-switch-title">Status tugas</span>
+          <span class="muted-copy" id="taskStatusHint">Tugas masih aktif dikerjakan</span>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="taskCompletedToggle" aria-label="Tandai tugas selesai">
+          <span class="ios-switch-track" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+        </label>
+      </div>
+
       <div class="form-actions">
         <button class="secondary-button" type="button" data-close-dialog>Batal</button>
         <button class="primary-button save-button" type="submit"><i data-lucide="check"></i><span>Simpan tugas</span></button>
@@ -218,34 +266,129 @@
     </form>
   </dialog>
 
-  <dialog class="subject-picker-dialog" id="subjectPickerDialog" aria-labelledby="subjectPickerTitle">
-    <section class="subject-picker-sheet">
+  <!-- Subject Picker Sheet (Task Form) -->
+  <dialog class="ui-sheet-dialog choice-sheet-dialog" id="subjectPickerDialog" aria-labelledby="subjectPickerTitle">
+    <section class="choice-sheet ui-sheet-surface">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="picker-heading">
         <h2 id="subjectPickerTitle">Pilih Mata Kuliah</h2>
-        <button class="icon-button" id="closeSubjectPicker" type="button" aria-label="Tutup pilihan mata kuliah"><i data-lucide="x"></i></button>
+        <button class="icon-button close-dialog" id="closeSubjectPicker" type="button" aria-label="Tutup pilihan mata kuliah"><i data-lucide="x"></i></button>
       </div>
       <label class="sr-only" for="subjectSearch">Cari mata kuliah</label>
       <div class="picker-search-wrap">
         <i data-lucide="search"></i>
         <input class="form-control picker-search" id="subjectSearch" type="search" placeholder="Cari mata kuliah..." autocomplete="off">
+        <button class="field-clear" id="clearSubjectSearch" type="button" aria-label="Hapus pencarian mata kuliah" hidden><i data-lucide="x"></i></button>
       </div>
       <div class="picker-options" id="subjectPickerOptions" role="listbox" aria-labelledby="subjectPickerTitle"></div>
       <p class="picker-empty" id="subjectPickerEmpty" hidden>Mata kuliah tidak ditemukan.</p>
     </section>
   </dialog>
 
+  <!-- Subject Filter Bottom Sheet (Mobile) -->
+  <dialog class="ui-sheet-dialog choice-sheet-dialog" id="subjectFilterDialog" aria-labelledby="subjectFilterSheetTitle">
+    <section class="choice-sheet ui-sheet-surface">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="picker-heading">
+        <h2 id="subjectFilterSheetTitle">Filter Mata Kuliah</h2>
+        <button class="icon-button close-dialog" id="closeSubjectFilterSheet" type="button" aria-label="Tutup filter mata kuliah"><i data-lucide="x"></i></button>
+      </div>
+      <div class="picker-options" id="subjectFilterSheetOptions" role="listbox" aria-labelledby="subjectFilterSheetTitle"></div>
+    </section>
+  </dialog>
+
+  <!-- Custom Date Picker Modal / Sheet -->
+  <dialog class="ui-sheet-dialog date-picker-dialog" id="datePickerDialog" aria-labelledby="datePickerTitle">
+    <section class="picker-sheet ui-sheet-surface">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="picker-heading">
+        <div>
+          <p class="eyebrow">Jadwal deadline</p>
+          <h2 id="datePickerTitle">Pilih Tanggal</h2>
+        </div>
+        <button class="icon-button close-dialog" id="closeDatePicker" type="button" aria-label="Tutup pemilih tanggal"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="picker-presets" role="group" aria-label="Pilihan cepat tanggal">
+        <button class="preset-chip" type="button" data-date-preset="today">Hari ini</button>
+        <button class="preset-chip" type="button" data-date-preset="tomorrow">Besok</button>
+        <button class="preset-chip" type="button" data-date-preset="next-week">Minggu depan</button>
+        <button class="preset-chip preset-chip-clear" type="button" id="datePresetClear" hidden>Hapus</button>
+      </div>
+
+      <div class="dp-calendar">
+        <div class="calendar-header">
+          <h3 id="dpMonthLabel"></h3>
+          <div class="calendar-arrows">
+            <button class="icon-button" id="dpPrevMonth" type="button" aria-label="Bulan sebelumnya"><i data-lucide="chevron-left"></i></button>
+            <button class="icon-button" id="dpNextMonth" type="button" aria-label="Bulan berikutnya"><i data-lucide="chevron-right"></i></button>
+          </div>
+        </div>
+        <div class="calendar-weekdays" aria-hidden="true">
+          <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+        </div>
+        <div class="calendar-grid dp-grid" id="dpCalendarGrid" role="grid" aria-label="Tanggal deadline"></div>
+      </div>
+    </section>
+  </dialog>
+
+  <!-- Custom iOS Time Picker Modal / Sheet -->
+  <dialog class="ui-sheet-dialog time-picker-dialog" id="timePickerDialog" aria-labelledby="timePickerTitle">
+    <section class="picker-sheet ui-sheet-surface">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="picker-heading">
+        <div>
+          <p class="eyebrow">Batas waktu</p>
+          <h2 id="timePickerTitle">Pilih Jam</h2>
+        </div>
+        <button class="icon-button close-dialog" id="closeTimePicker" type="button" aria-label="Tutup pemilih jam"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="time-preview-pill" aria-live="polite">
+        <span id="timePreviewHour">23</span>
+        <span class="time-preview-colon">:</span>
+        <span id="timePreviewMinute">59</span>
+      </div>
+
+      <div class="picker-presets" role="group" aria-label="Pilihan cepat jam">
+        <button class="preset-chip" type="button" data-time-preset="08:00">08.00</button>
+        <button class="preset-chip" type="button" data-time-preset="12:00">12.00</button>
+        <button class="preset-chip" type="button" data-time-preset="17:00">17.00</button>
+        <button class="preset-chip" type="button" data-time-preset="23:59">23.59</button>
+      </div>
+
+      <div class="time-wheel-frame" aria-label="Pemilih jam dan menit">
+        <div class="time-wheel-highlight" aria-hidden="true"></div>
+        <div class="time-wheel-col" id="hourWheel" role="listbox" aria-label="Jam"></div>
+        <div class="time-wheel-divider" aria-hidden="true">:</div>
+        <div class="time-wheel-col" id="minuteWheel" role="listbox" aria-label="Menit"></div>
+      </div>
+
+      <div class="form-actions">
+        <button class="secondary-button" type="button" id="clearTimeInPicker">Hapus jam</button>
+        <button class="primary-button" type="button" id="applyTimePicker"><i data-lucide="check"></i><span>Terapkan</span></button>
+      </div>
+    </section>
+  </dialog>
+
+  <!-- Custom iOS Confirmation / Alert Dialog -->
   <dialog class="confirm-dialog" id="deleteDialog" aria-labelledby="deleteDialogTitle">
     <div class="confirm-content">
       <span class="confirm-icon"><i data-lucide="trash-2"></i></span>
       <h2 id="deleteDialogTitle">Hapus tugas ini?</h2>
       <p id="deleteTaskName" class="muted-copy"></p>
-      <div class="form-actions">
+      <div class="confirm-actions">
         <button class="secondary-button" type="button" id="cancelDelete">Batal</button>
         <button class="danger-button" type="button" id="confirmDelete">Hapus</button>
       </div>
     </div>
   </dialog>
+
+  <!-- Floating iOS Popover Menu (Desktop Select Filter) -->
+  <div class="ui-popover" id="subjectFilterPopover" role="listbox" aria-label="Filter mata kuliah" hidden></div>
+
+  <!-- Floating iOS Context Menu (Task Actions) -->
+  <div class="ui-popover context-menu" id="taskContextMenu" role="menu" aria-label="Tindakan tugas" hidden></div>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
   <script src="./script.js"></script>
