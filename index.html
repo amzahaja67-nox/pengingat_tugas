@@ -10,14 +10,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="is-booting">
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#/home" aria-label="Pengingat Tugas, beranda">
-        <span class="brand-mark"><img src="./Image/favicon.png" alt=""></span>
+        <span class="brand-mark"><img src="./Image/favicon.png" alt="" width="34" height="34" decoding="async"></span>
         <span>Pengingat<span class="brand-light">Tugas</span></span>
       </a>
     </header>
@@ -30,7 +30,7 @@
     </div>
 
     <main id="appMain">
-      <section class="page-view page-enter" id="page-home" data-page="home" aria-labelledby="homeTitle">
+      <section class="page-view" id="page-home" data-page="home" aria-labelledby="homeTitle">
         <div class="page-heading">
           <div>
             <p class="eyebrow" id="todayLabel"></p>
@@ -166,17 +166,35 @@
         <div class="page-heading">
           <div><p class="eyebrow">Sesuaikan pengalaman</p><h1 id="settingsTitle">Pengaturan</h1></div>
         </div>
-        <section class="settings-section" aria-labelledby="appearanceTitle">
-          <div class="section-heading"><div><p class="eyebrow">Tampilan</p><h2 id="appearanceTitle">Tema aplikasi</h2></div></div>
-          <div class="theme-options" role="group" aria-label="Pilih tema">
-            <button class="theme-option" type="button" data-theme-option="light" aria-pressed="false">
-              <i data-lucide="sun"></i><span>Terang</span><i class="theme-check" data-lucide="check"></i>
-            </button>
-            <button class="theme-option" type="button" data-theme-option="dark" aria-pressed="false">
-              <i data-lucide="moon"></i><span>Gelap</span><i class="theme-check" data-lucide="check"></i>
-            </button>
-          </div>
-        </section>
+        <div class="settings-stack">
+          <section class="settings-section" aria-labelledby="appearanceTitle">
+            <div class="section-heading"><div><p class="eyebrow">Tampilan</p><h2 id="appearanceTitle">Tema aplikasi</h2></div></div>
+            <div class="theme-options" role="group" aria-label="Pilih tema">
+              <button class="theme-option" type="button" data-theme-option="light" aria-pressed="false">
+                <i data-lucide="sun"></i><span>Terang</span><i class="theme-check" data-lucide="check"></i>
+              </button>
+              <button class="theme-option" type="button" data-theme-option="dark" aria-pressed="false">
+                <i data-lucide="moon"></i><span>Gelap</span><i class="theme-check" data-lucide="check"></i>
+              </button>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="subjectsSettingsTitle">
+            <div class="section-heading settings-subjects-header">
+              <div>
+                <p class="eyebrow">Daftar perkuliahan</p>
+                <div class="settings-title-row">
+                  <h2 id="subjectsSettingsTitle">Mata Kuliah</h2>
+                  <span class="subject-count-pill" id="settingsSubjectCount">0 mata kuliah</span>
+                </div>
+              </div>
+              <button class="primary-button compact-button" id="addSubjectBtn" type="button">
+                <i data-lucide="plus"></i><span>Tambah Mata Kuliah</span>
+              </button>
+            </div>
+            <div class="subject-manage-list" id="settingsSubjectList" aria-live="polite"></div>
+          </section>
+        </div>
       </section>
     </main>
   </div>
@@ -371,7 +389,7 @@
     </section>
   </dialog>
 
-  <!-- Custom iOS Confirmation / Alert Dialog -->
+  <!-- Custom iOS Confirmation / Alert Dialog (Task Delete) -->
   <dialog class="confirm-dialog" id="deleteDialog" aria-labelledby="deleteDialogTitle">
     <div class="confirm-content">
       <span class="confirm-icon"><i data-lucide="trash-2"></i></span>
@@ -384,6 +402,64 @@
     </div>
   </dialog>
 
+  <!-- Add / Edit Subject Modal & Sheet -->
+  <dialog class="ui-sheet-dialog subject-form-dialog" id="subjectFormDialog" aria-labelledby="subjectDialogTitle">
+    <form class="task-form ui-sheet-surface" id="subjectForm" novalidate>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="dialog-heading">
+        <div><p class="eyebrow" id="subjectDialogEyebrow">Daftar baru</p><h2 id="subjectDialogTitle">Tambah Mata Kuliah</h2></div>
+        <button class="icon-button close-dialog" id="closeSubjectForm" type="button" aria-label="Tutup form mata kuliah"><i data-lucide="x"></i></button>
+      </div>
+
+      <label class="field-label" for="subjectNameInput">Nama mata kuliah</label>
+      <input class="form-control title-control" type="text" id="subjectNameInput" placeholder="Contoh: Pemrograman Web" maxlength="120" autocomplete="off">
+      <p class="field-error" id="subjectNameError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Nama mata kuliah tidak boleh kosong.</span></p>
+
+      <div class="form-actions">
+        <button class="secondary-button" type="button" id="cancelSubjectForm">Batal</button>
+        <button class="primary-button save-button" id="saveSubjectBtn" type="submit"><i data-lucide="check"></i><span>Simpan</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Subject Confirmation & Task Handling Dialog -->
+  <dialog class="confirm-dialog" id="deleteSubjectDialog" aria-labelledby="deleteSubjectDialogTitle">
+    <div class="confirm-content confirm-content--wide">
+      <span class="confirm-icon"><i data-lucide="trash-2"></i></span>
+      <h2 id="deleteSubjectDialogTitle">Hapus mata kuliah?</h2>
+      <p id="deleteSubjectName" class="confirm-subject-name"></p>
+      <p id="deleteSubjectHint" class="muted-copy"></p>
+
+      <div class="delete-handling-box" id="deleteSubjectHandling" hidden>
+        <p class="delete-handling-label">Penanganan tugas terkait</p>
+        <div class="delete-handling-options" role="radiogroup" aria-label="Pilih cara menangani tugas terkait">
+          <label class="handling-option">
+            <input type="radio" name="deleteSubjectMode" value="unassign" checked>
+            <span class="handling-radio" aria-hidden="true"></span>
+            <span class="handling-copy">
+              <strong>Jadikan tanpa mata kuliah</strong>
+              <small>Tugas tetap tersimpan dengan label Tanpa mata kuliah</small>
+            </span>
+          </label>
+          <label class="handling-option" id="reassignModeOption">
+            <input type="radio" name="deleteSubjectMode" value="reassign">
+            <span class="handling-radio" aria-hidden="true"></span>
+            <span class="handling-copy">
+              <strong>Pindahkan ke mata kuliah lain</strong>
+              <small>Alihkan semua tugas terkait ke mata kuliah terpilih</small>
+            </span>
+          </label>
+        </div>
+        <div class="reassign-list" id="reassignSubjectList" role="listbox" aria-label="Pilih mata kuliah tujuan" hidden></div>
+      </div>
+
+      <div class="confirm-actions">
+        <button class="secondary-button" type="button" id="cancelDeleteSubject">Batal</button>
+        <button class="danger-button" type="button" id="confirmDeleteSubject">Hapus</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Floating iOS Popover Menu (Desktop Select Filter) -->
   <div class="ui-popover" id="subjectFilterPopover" role="listbox" aria-label="Filter mata kuliah" hidden></div>
 
@@ -391,6 +467,6 @@
   <div class="ui-popover context-menu" id="taskContextMenu" role="menu" aria-label="Tindakan tugas" hidden></div>
 
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
-  <script src="./script.js"></script>
+  <script src="./script.js" defer></script>
 </body>
 </html>

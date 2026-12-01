@@ -117,14 +117,7 @@ label {
 
 button {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
   color: inherit;
-}
-
-button > *:not(.button-ripple) {
-  position: relative;
-  z-index: 1;
 }
 
 button:focus-visible,
@@ -261,7 +254,7 @@ svg {
 }
 
 .page-enter {
-  animation: page-in 260ms var(--ease) both;
+  animation: page-in 190ms var(--ease) both;
 }
 
 .page-heading {
@@ -441,18 +434,6 @@ h3 {
 .popover-option:active,
 .context-menu-item:active {
   transform: scale(0.96);
-}
-
-.button-ripple {
-  position: absolute;
-  z-index: 0;
-  display: block;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.13;
-  pointer-events: none;
-  transform: scale(0);
-  animation: ripple 420ms ease-out forwards;
 }
 
 /* Home Summary & Cards */
@@ -924,7 +905,6 @@ h3 {
   display: grid;
   gap: 8px;
   margin-bottom: 18px;
-  animation: page-in 220ms var(--ease) both;
 }
 
 .group-heading {
@@ -951,6 +931,8 @@ h3 {
   overflow: hidden;
   border-radius: 17px;
   background: var(--surface-soft);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
 }
 
 .swipe-actions {
@@ -1012,7 +994,7 @@ h3 {
   border-radius: 17px;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  transition: transform 280ms var(--ease), background-color 200ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  transition: transform 220ms var(--ease), background-color 160ms ease, border-color 160ms ease;
   touch-action: pan-y;
   user-select: none;
 }
@@ -1099,20 +1081,20 @@ h3 {
 }
 
 .task-appear {
-  animation: task-enter 340ms var(--ease) both;
+  animation: task-enter 220ms var(--ease) both;
   animation-delay: var(--stagger-delay, 0ms);
 }
 
 .is-completing .task-check {
-  animation: check-pop 360ms var(--spring) both;
+  animation: check-pop 280ms var(--spring) both;
 }
 
 .is-completing .task-check svg path {
-  animation: checkmark-draw 300ms 45ms var(--ease) both;
+  animation: checkmark-draw 220ms 35ms var(--ease) both;
 }
 
 .is-unchecking .task-check {
-  animation: check-dismiss 210ms var(--ease) both;
+  animation: check-dismiss 170ms var(--ease) both;
 }
 
 .task-description {
@@ -1561,6 +1543,164 @@ h3 {
   transform: scale(1);
 }
 
+/* Settings Stack & Subject Management */
+.settings-stack {
+  display: grid;
+  gap: 16px;
+  max-width: 580px;
+}
+
+.settings-subjects-header {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.subject-count-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-button {
+  min-height: 40px;
+  padding: 0 13px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+
+.subject-manage-list {
+  display: grid;
+  gap: 8px;
+}
+
+.subject-manage-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface-soft);
+  transition: transform 220ms var(--ease), opacity 180ms ease, background-color 200ms ease, border-color 180ms ease;
+}
+
+.subject-manage-item:hover {
+  border-color: color-mix(in srgb, var(--primary) 24%, var(--line));
+  background: color-mix(in srgb, var(--surface-soft) 60%, var(--surface));
+}
+
+.subject-manage-item.is-entering {
+  animation: subject-in 260ms var(--spring) both;
+}
+
+.subject-manage-item.is-updated {
+  animation: subject-pulse 520ms var(--ease) both;
+}
+
+.subject-manage-item.is-removing {
+  opacity: 0;
+  transform: translateX(12px) scale(0.97);
+  pointer-events: none;
+}
+
+.subject-manage-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.subject-manage-name {
+  margin: 0;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.subject-manage-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.subject-manage-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.subject-action-btn {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 180ms var(--spring), background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.subject-action-btn:hover {
+  background: var(--surface-hover);
+  color: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--line));
+}
+
+.subject-action-btn.is-danger:hover {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--line));
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+
+.subject-action-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+@keyframes subject-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes subject-pulse {
+  0% {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+  100% {
+    border-color: var(--line);
+    background: var(--surface-soft);
+  }
+}
+
 /* Bottom Navigation */
 .bottom-nav {
   position: fixed;
@@ -1578,9 +1718,9 @@ h3 {
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--surface-elevated);
-  box-shadow: 0 14px 42px rgba(15, 23, 42, 0.13);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 body[data-theme="dark"] .bottom-nav {
@@ -1658,14 +1798,14 @@ dialog {
 .ui-sheet-dialog::backdrop,
 .confirm-dialog::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  animation: backdrop-in 240ms ease both;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: backdrop-in 180ms ease both;
 }
 
 .ui-sheet-dialog.is-closing::backdrop,
 .confirm-dialog.is-closing::backdrop {
-  animation: backdrop-out 200ms ease both;
+  animation: backdrop-out 145ms ease both;
 }
 
 .ui-sheet-surface {
@@ -1681,11 +1821,11 @@ dialog {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
-  animation: modal-in 280ms var(--spring) both;
+  animation: modal-in 210ms var(--spring) both;
 }
 
 .ui-sheet-dialog.is-closing .ui-sheet-surface {
-  animation: modal-out 190ms var(--ease) both;
+  animation: modal-out 140ms var(--ease) both;
 }
 
 .sheet-handle {
@@ -2224,19 +2364,22 @@ dialog {
 
 /* iOS Alert / Confirmation Dialog */
 .confirm-content {
-  width: min(100%, 360px);
+  width: min(calc(100vw - 32px), 360px);
+  max-height: min(88dvh, 660px);
   padding: 24px 22px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: var(--radius-modal);
   background: var(--surface);
   color: var(--text);
   text-align: center;
   box-shadow: var(--shadow-raised);
-  animation: modal-in 260ms var(--spring) both;
+  animation: modal-in 200ms var(--spring) both;
 }
 
 .confirm-dialog.is-closing .confirm-content {
-  animation: modal-out 180ms var(--ease) both;
+  animation: modal-out 140ms var(--ease) both;
 }
 
 .confirm-icon {
@@ -2271,6 +2414,170 @@ dialog {
   margin-top: 20px;
 }
 
+.confirm-content--wide {
+  width: min(calc(100vw - 32px), 420px);
+}
+
+.confirm-subject-name {
+  margin: 6px 0 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.delete-handling-box {
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-soft);
+  text-align: left;
+}
+
+.delete-handling-label {
+  margin: 0 0 9px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.delete-handling-options {
+  display: grid;
+  gap: 7px;
+}
+
+.handling-option {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.handling-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.handling-radio {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: 0 0 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.handling-radio::after {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: var(--primary);
+  content: "";
+  transform: scale(0);
+  transition: transform 200ms var(--spring);
+}
+
+.handling-option:has(input:checked) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface));
+}
+
+.handling-option:has(input:checked) .handling-radio {
+  border-color: var(--primary);
+}
+
+.handling-option:has(input:checked) .handling-radio::after {
+  transform: scale(1);
+}
+
+.handling-option:focus-within {
+  outline: 2.5px solid color-mix(in srgb, var(--primary) 38%, transparent);
+  outline-offset: 2px;
+}
+
+.handling-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.handling-copy strong {
+  display: block;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.handling-copy small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.reassign-list {
+  display: grid;
+  gap: 5px;
+  max-height: 150px;
+  margin-top: 9px;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.reassign-item {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.reassign-item:hover {
+  background: var(--surface-soft);
+}
+
+.reassign-item.is-selected {
+  border-color: color-mix(in srgb, var(--primary) 26%, transparent);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.reassign-item svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
 /* Floating iOS Popover & Context Menu */
 .ui-popover {
   position: fixed;
@@ -2282,15 +2589,15 @@ dialog {
   border-radius: 16px;
   background: var(--surface-elevated);
   box-shadow: var(--shadow-popover);
-  backdrop-filter: blur(24px) saturate(170%);
-  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transform-origin: top right;
-  animation: popover-in 190ms var(--spring) both;
+  animation: popover-in 150ms var(--spring) both;
 }
 
 .ui-popover.is-closing {
   pointer-events: none;
-  animation: popover-out 140ms var(--ease) both;
+  animation: popover-out 110ms var(--ease) both;
 }
 
 #subjectFilterPopover {
@@ -2397,12 +2704,12 @@ dialog {
   background: var(--surface-elevated);
   color: var(--text);
   box-shadow: var(--shadow-popover);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   font-size: 13px;
   font-weight: 500;
   pointer-events: auto;
-  animation: toast-in 280ms var(--spring) both;
+  animation: toast-in 210ms var(--spring) both;
 }
 
 .toast-icon {
@@ -2436,16 +2743,12 @@ dialog {
 }
 
 .toast.toast-out {
-  animation: toast-out 180ms var(--ease) both;
+  animation: toast-out 140ms var(--ease) both;
 }
 
 /* Keyframes */
 @keyframes shimmer {
   to { transform: translateX(100%); }
-}
-
-@keyframes ripple {
-  to { opacity: 0; transform: scale(1); }
 }
 
 @keyframes page-in {
@@ -2530,38 +2833,34 @@ dialog {
   to { stroke-dasharray: 24; stroke-dashoffset: 0; }
 }
 
-/* Smooth Theme Transitions */
-body,
-.summary-panel,
-.nearest-section,
-.nearest-task,
-.task-card,
-.task-tag,
-.calendar-panel,
-.calendar-day,
-.progress-overview,
-.progress-ring-inner,
-.stat-tile,
-.subject-stat,
-.settings-section,
-.theme-option,
-.search-field,
-.form-control,
-.ui-sheet-surface,
-.confirm-content,
-.picker-search-wrap,
-.picker-option,
-.picker-option-indicator,
-.bottom-nav,
-.ui-popover,
-.toast {
-  transition-property: background-color, color, border-color, box-shadow;
-  transition-duration: 220ms;
+/* Scoped Theme Transitions (only active during theme switch) */
+body.is-theme-switching,
+body.is-theme-switching .summary-panel,
+body.is-theme-switching .nearest-section,
+body.is-theme-switching .nearest-task,
+body.is-theme-switching .task-card,
+body.is-theme-switching .task-tag,
+body.is-theme-switching .calendar-panel,
+body.is-theme-switching .calendar-day,
+body.is-theme-switching .progress-overview,
+body.is-theme-switching .progress-ring-inner,
+body.is-theme-switching .stat-tile,
+body.is-theme-switching .subject-stat,
+body.is-theme-switching .settings-section,
+body.is-theme-switching .theme-option,
+body.is-theme-switching .search-field,
+body.is-theme-switching .form-control,
+body.is-theme-switching .ui-sheet-surface,
+body.is-theme-switching .confirm-content,
+body.is-theme-switching .picker-search-wrap,
+body.is-theme-switching .picker-option,
+body.is-theme-switching .picker-option-indicator,
+body.is-theme-switching .bottom-nav,
+body.is-theme-switching .ui-popover,
+body.is-theme-switching .toast {
+  transition-property: background-color, color, border-color;
+  transition-duration: 200ms;
   transition-timing-function: ease;
-}
-
-.task-card {
-  transition: transform 280ms var(--ease), background-color 220ms ease, color 220ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
 
 /* Desktop Breakpoint */
@@ -2759,6 +3058,18 @@ body,
     font-size: 12.5px;
   }
 
+  .settings-subjects-header {
+    align-items: flex-start;
+  }
+
+  .subject-manage-item {
+    padding: 11px 10px 11px 13px;
+  }
+
+  .subject-manage-name {
+    font-size: 13px;
+  }
+
   .bottom-nav {
     width: calc(100% - 20px);
     min-height: 64px;
@@ -2796,11 +3107,11 @@ body,
     border-bottom: 0;
     border-left: 0;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    animation: sheet-up 310ms var(--ease) both;
+    animation: sheet-up 240ms var(--ease) both;
   }
 
   .ui-sheet-dialog.is-closing .ui-sheet-surface {
-    animation: sheet-down 210ms var(--ease) both;
+    animation: sheet-down 160ms var(--ease) both;
   }
 
   .sheet-handle {
@@ -2841,8 +3152,8 @@ body,
     margin: 18px -18px 0;
     padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
     background: var(--surface-elevated);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
   }
 
   .deadline-fields {
