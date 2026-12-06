@@ -928,10 +928,12 @@ function openSubjectForm(index = null) {
   subjectNameInput.value = isEdit ? subjects[index] : '';
 
   openDialog(subjectFormDialog);
-  window.requestAnimationFrame(() => {
-    subjectNameInput.focus({ preventScroll: true });
-    if (isEdit) subjectNameInput.select();
-  });
+  if (!isMobileViewport()) {
+    window.requestAnimationFrame(() => {
+      subjectNameInput.focus({ preventScroll: true });
+      if (isEdit) subjectNameInput.select();
+    });
+  }
 }
 
 function resetSubjectForm() {
@@ -1481,7 +1483,10 @@ function openTaskForm(task = null) {
   updateDeadlineTriggerUI();
   updateDeadlineTimeUI();
   openDialog(taskDialog);
-  window.requestAnimationFrame(() => taskInput.focus({ preventScroll: true }));
+  taskForm.scrollTop = 0;
+  if (!isMobileViewport()) {
+    window.requestAnimationFrame(() => taskInput.focus({ preventScroll: true }));
+  }
 }
 
 function resetTaskForm() {
