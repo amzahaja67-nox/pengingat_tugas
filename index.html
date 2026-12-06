@@ -74,6 +74,20 @@
           </div>
         </section>
 
+        <section class="home-schedule-panel" aria-labelledby="homeScheduleTitle">
+          <div class="section-heading home-schedule-heading">
+            <div>
+              <p class="eyebrow">Perkuliahan</p>
+              <div class="settings-title-row">
+                <h2 id="homeScheduleTitle">Jadwal Kuliah Hari Ini</h2>
+                <span class="subject-count-pill" id="homeScheduleCount">0 kelas</span>
+              </div>
+            </div>
+            <a class="text-link" href="#/schedule" id="homeScheduleSeeAll">Lihat Semua <i data-lucide="arrow-up-right"></i></a>
+          </div>
+          <div id="homeTodaySchedules" class="home-schedule-list" aria-live="polite"></div>
+        </section>
+
         <div class="home-grid">
           <section class="content-section" aria-labelledby="todayTasksTitle">
             <div class="section-heading">
@@ -123,6 +137,7 @@
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="today">Hari ini</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="upcoming">Mendatang</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="completed">Selesai</button>
+            <button class="filter-chip" type="button" aria-pressed="false" data-filter="by-subject">Per mata kuliah</button>
           </div>
           <span class="task-total" id="visibleTaskCount">0 tugas</span>
         </div>
@@ -153,6 +168,69 @@
             <span class="task-total" id="calendarTaskCount">0 tugas</span>
           </div>
           <div id="calendarTasks" class="task-list"></div>
+        </section>
+      </section>
+
+      <section class="page-view" id="page-schedule" data-page="schedule" aria-labelledby="scheduleTitle" hidden>
+        <div class="page-heading schedule-page-heading">
+          <div>
+            <p class="eyebrow" id="scheduleSemesterLabel">Semester Aktif</p>
+            <h1 id="scheduleTitle">Jadwal Perkuliahan</h1>
+          </div>
+          <div class="schedule-view-switch" role="tablist" aria-label="Mode tampilan jadwal">
+            <button class="schedule-view-tab is-active" type="button" role="tab" aria-selected="true" data-schedule-view="daily">Harian</button>
+            <button class="schedule-view-tab" type="button" role="tab" aria-selected="false" data-schedule-view="weekly">Mingguan</button>
+          </div>
+        </div>
+
+        <section class="schedule-next-card" id="scheduleNextCard" aria-label="Jadwal perkuliahan berikutnya"></section>
+
+        <section class="schedule-nav-panel" aria-label="Navigasi hari dan minggu">
+          <div class="schedule-week-bar">
+            <div class="schedule-week-copy">
+              <div class="schedule-week-title-row">
+                <h2 id="scheduleRangeLabel">Minggu ini</h2>
+                <span class="schedule-week-badge" id="scheduleWeekBadge">Minggu ini</span>
+              </div>
+              <p class="muted-copy" id="scheduleRangeSubtitle">Pilih hari atau geser antar minggu</p>
+            </div>
+            <div class="schedule-nav-controls">
+              <button class="secondary-button compact-button schedule-today-btn" id="scheduleTodayBtn" type="button" hidden>Hari ini</button>
+              <div class="calendar-arrows">
+                <button class="icon-button" id="schedulePrevWeek" type="button" aria-label="Minggu sebelumnya"><i data-lucide="chevron-left"></i></button>
+                <button class="icon-button" id="scheduleNextWeek" type="button" aria-label="Minggu berikutnya"><i data-lucide="chevron-right"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="schedule-day-strip" id="scheduleDayStrip" role="tablist" aria-label="Pilih hari perkuliahan"></div>
+        </section>
+
+        <section class="content-section schedule-daily-section" id="scheduleDailySection" aria-labelledby="scheduleDayHeading">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Agenda kuliah</p>
+              <h2 id="scheduleDayHeading">Jadwal hari ini</h2>
+            </div>
+            <div class="schedule-day-nav">
+              <span class="task-total" id="scheduleDayCount">0 kelas</span>
+              <div class="calendar-arrows">
+                <button class="icon-button schedule-mini-arrow" id="schedulePrevDay" type="button" aria-label="Hari sebelumnya"><i data-lucide="chevron-left"></i></button>
+                <button class="icon-button schedule-mini-arrow" id="scheduleNextDay" type="button" aria-label="Hari berikutnya"><i data-lucide="chevron-right"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="schedule-list" id="scheduleDailyList" aria-live="polite"></div>
+        </section>
+
+        <section class="content-section schedule-weekly-section" id="scheduleWeeklySection" aria-labelledby="scheduleWeeklyHeading" hidden>
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Ringkasan mingguan</p>
+              <h2 id="scheduleWeeklyHeading">Semua kelas minggu ini</h2>
+            </div>
+            <span class="task-total" id="scheduleWeeklyCount">0 kelas</span>
+          </div>
+          <div class="schedule-week-grid" id="scheduleWeeklyGrid" aria-live="polite"></div>
         </section>
       </section>
 
@@ -198,12 +276,75 @@
             </div>
           </section>
 
-          <section class="settings-section" aria-labelledby="subjectsSettingsTitle">
+          <section class="settings-section" aria-labelledby="scheduleReminderTitle">
+            <div class="section-heading reminder-settings-header">
+              <div>
+                <p class="eyebrow">Notifikasi kuliah</p>
+                <h2 id="scheduleReminderTitle">Pengingat Jadwal Perkuliahan</h2>
+              </div>
+              <label class="ios-switch">
+                <input type="checkbox" id="scheduleReminderToggle" checked aria-label="Aktifkan pengingat jadwal perkuliahan">
+                <span class="ios-switch-track" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+              </label>
+            </div>
+
+            <div class="reminder-settings-body" id="reminderSettingsBody">
+              <p class="field-label reminder-lead-label">Waktu pengingat sebelum kelas dimulai</p>
+              <div class="reminder-lead-options" id="reminderLeadOptions" role="radiogroup" aria-label="Pilih waktu pengingat sebelum kuliah">
+                <button class="reminder-lead-btn is-active" type="button" role="radio" aria-checked="true" data-reminder-lead="15">15 menit</button>
+                <button class="reminder-lead-btn" type="button" role="radio" aria-checked="false" data-reminder-lead="30">30 menit</button>
+                <button class="reminder-lead-btn" type="button" role="radio" aria-checked="false" data-reminder-lead="60">1 jam</button>
+              </div>
+
+              <div class="reminder-status-box" id="reminderNextInfo">
+                <i data-lucide="bell-ring"></i>
+                <span id="reminderNextText">Menyiapkan jadwal pengingat...</span>
+              </div>
+
+              <div class="reminder-permission-row" id="reminderPermissionRow">
+                <div class="reminder-permission-copy">
+                  <strong id="reminderPermissionTitle">Notifikasi browser</strong>
+                  <span class="muted-copy" id="reminderPermissionDesc">Pengingat tetap muncul di dalam aplikasi saat halaman terbuka.</span>
+                </div>
+                <button class="secondary-button compact-button" id="requestBrowserNotifBtn" type="button" hidden>Izinkan</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="semesterSettingsTitle">
             <div class="section-heading settings-subjects-header">
               <div>
-                <p class="eyebrow">Daftar perkuliahan</p>
+                <p class="eyebrow">Periode perkuliahan</p>
                 <div class="settings-title-row">
-                  <h2 id="subjectsSettingsTitle">Mata Kuliah</h2>
+                  <h2 id="semesterSettingsTitle">Manajemen Semester Akademik</h2>
+                  <span class="subject-count-pill" id="settingsSemesterCount">1 semester</span>
+                </div>
+              </div>
+              <button class="primary-button compact-button" id="addSemesterBtn" type="button">
+                <i data-lucide="plus"></i><span>Semester Baru</span>
+              </button>
+            </div>
+            <div class="semester-active-summary" id="activeSemesterSummary"></div>
+            <div class="semester-manage-list" id="settingsSemesterList" aria-live="polite"></div>
+          </section>
+
+          <div class="semester-scope-bar" id="settingsSemesterScopeBar" aria-label="Pilih semester yang ditampilkan">
+            <div class="semester-scope-top">
+              <div>
+                <p class="eyebrow">Tampilan data per semester</p>
+                <p class="semester-scope-caption" id="semesterScopeCaption">Menampilkan mata kuliah & jadwal semester aktif</p>
+              </div>
+              <button class="secondary-button compact-button" id="resetSemesterScopeBtn" type="button" hidden>Ke semester aktif</button>
+            </div>
+            <div class="filter-chips semester-scope-chips" id="semesterScopeChips" role="tablist" aria-label="Filter semester"></div>
+          </div>
+
+          <section class="settings-section" id="subjectsSettingsSection" aria-labelledby="subjectsSettingsTitle">
+            <div class="section-heading settings-subjects-header">
+              <div>
+                <p class="eyebrow">Manajemen akademik</p>
+                <div class="settings-title-row">
+                  <h2 id="subjectsSettingsTitle">Manajemen Mata Kuliah</h2>
                   <span class="subject-count-pill" id="settingsSubjectCount">0 mata kuliah</span>
                 </div>
               </div>
@@ -211,7 +352,38 @@
                 <i data-lucide="plus"></i><span>Tambah Mata Kuliah</span>
               </button>
             </div>
+            <label class="search-field settings-subject-search">
+              <i data-lucide="search"></i>
+              <input id="settingsSubjectSearch" type="search" placeholder="Cari nama, kode, atau dosen..." autocomplete="off" aria-label="Cari mata kuliah">
+              <button class="field-clear" id="clearSettingsSubjectSearch" type="button" aria-label="Hapus pencarian mata kuliah" hidden><i data-lucide="x"></i></button>
+            </label>
             <div class="subject-manage-list" id="settingsSubjectList" aria-live="polite"></div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="schedulesSettingsTitle">
+            <div class="section-heading settings-subjects-header">
+              <div>
+                <p class="eyebrow">Jadwal akademik</p>
+                <div class="settings-title-row">
+                  <h2 id="schedulesSettingsTitle">Manajemen Jadwal Perkuliahan</h2>
+                  <span class="subject-count-pill" id="settingsScheduleCount">0 jadwal</span>
+                </div>
+              </div>
+              <button class="primary-button compact-button" id="addScheduleBtn" type="button">
+                <i data-lucide="plus"></i><span>Tambah Jadwal</span>
+              </button>
+            </div>
+            <div class="filter-chips schedule-manage-filters" id="settingsScheduleDayFilters" role="group" aria-label="Filter hari jadwal">
+              <button class="filter-chip is-active" type="button" aria-pressed="true" data-schedule-day-filter="all">Semua</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="1">Sen</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="2">Sel</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="3">Rab</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="4">Kam</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="5">Jum</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="6">Sab</button>
+              <button class="filter-chip" type="button" aria-pressed="false" data-schedule-day-filter="7">Min</button>
+            </div>
+            <div class="schedule-manage-list" id="settingsScheduleList" aria-live="polite"></div>
           </section>
         </div>
       </section>
@@ -221,6 +393,7 @@
   <nav class="bottom-nav" aria-label="Navigasi utama">
     <a class="nav-item is-active" href="#/home" data-route="home" aria-current="page"><i data-lucide="house"></i><span>Beranda</span></a>
     <a class="nav-item" href="#/tasks" data-route="tasks"><i data-lucide="list-checks"></i><span>Tugas</span></a>
+    <a class="nav-item" href="#/schedule" data-route="schedule"><i data-lucide="calendar-clock"></i><span>Jadwal</span></a>
     <a class="nav-item" href="#/calendar" data-route="calendar"><i data-lucide="calendar-days"></i><span>Kalender</span></a>
     <a class="nav-item" href="#/progress" data-route="progress"><i data-lucide="chart-no-axes-column-increasing"></i><span>Progress</span></a>
     <a class="nav-item" href="#/settings" data-route="settings"><i data-lucide="settings-2"></i><span>Pengaturan</span></a>
@@ -243,6 +416,7 @@
       <textarea class="form-control description-control" id="descriptionInput" rows="3" placeholder="Detail singkat"></textarea>
 
       <label class="field-label" for="subjectPickerTrigger">Mata kuliah</label>
+      <input type="hidden" id="subjectIdInput">
       <input type="hidden" id="subjectInput">
       <button class="form-control select-trigger subject-picker-trigger" id="subjectPickerTrigger" type="button" aria-label="Pilih Mata Kuliah" aria-haspopup="dialog" aria-controls="subjectPickerDialog" aria-expanded="false">
         <span class="subject-picker-value" id="subjectPickerValue">Pilih Mata Kuliah</span>
@@ -426,13 +600,36 @@
     <form class="task-form ui-sheet-surface" id="subjectForm" novalidate>
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="dialog-heading">
-        <div><p class="eyebrow" id="subjectDialogEyebrow">Daftar baru</p><h2 id="subjectDialogTitle">Tambah Mata Kuliah</h2></div>
+        <div><p class="eyebrow" id="subjectDialogEyebrow">Manajemen mata kuliah</p><h2 id="subjectDialogTitle">Tambah Mata Kuliah</h2></div>
         <button class="icon-button close-dialog" id="closeSubjectForm" type="button" aria-label="Tutup form mata kuliah"><i data-lucide="x"></i></button>
+      </div>
+
+      <div class="subject-preview-bar" id="subjectPreviewBar" aria-hidden="true">
+        <span class="subject-preview-dot" id="subjectPreviewDot"></span>
+        <span class="subject-preview-code" id="subjectPreviewCode">KODE</span>
+        <span class="subject-preview-name" id="subjectPreviewName">Pratinjau mata kuliah</span>
       </div>
 
       <label class="field-label" for="subjectNameInput">Nama mata kuliah</label>
       <input class="form-control title-control" type="text" id="subjectNameInput" placeholder="Contoh: Pemrograman Web" maxlength="120" autocomplete="off">
       <p class="field-error" id="subjectNameError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Nama mata kuliah tidak boleh kosong.</span></p>
+
+      <div class="subject-meta-fields">
+        <div>
+          <label class="field-label" for="subjectCodeInput">Kode mata kuliah <span class="optional-label">opsional</span></label>
+          <input class="form-control subject-code-control" type="text" id="subjectCodeInput" placeholder="Contoh: IF204" maxlength="20" autocomplete="off">
+        </div>
+        <div>
+          <label class="field-label" for="subjectLecturerInput">Nama dosen <span class="optional-label">opsional</span></label>
+          <input class="form-control" type="text" id="subjectLecturerInput" placeholder="Contoh: Dr. Budi Santoso, M.Kom." maxlength="120" autocomplete="off">
+        </div>
+      </div>
+
+      <fieldset class="subject-color-field">
+        <legend class="field-label">Warna identitas</legend>
+        <input type="hidden" id="subjectColorInput" value="#2563eb">
+        <div class="subject-color-swatches" id="subjectColorSwatches" role="radiogroup" aria-label="Pilih warna identitas mata kuliah"></div>
+      </fieldset>
 
       <div class="form-actions">
         <button class="secondary-button" type="button" id="cancelSubjectForm">Batal</button>
@@ -479,12 +676,278 @@
     </div>
   </dialog>
 
+  <!-- Add / Edit / Duplicate Schedule Modal & Sheet -->
+  <dialog class="ui-sheet-dialog schedule-form-dialog" id="scheduleFormDialog" aria-labelledby="scheduleDialogTitle">
+    <form class="task-form ui-sheet-surface" id="scheduleForm" novalidate>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow" id="scheduleDialogEyebrow">Jadwal akademik</p>
+          <h2 id="scheduleDialogTitle">Tambah Jadwal</h2>
+        </div>
+        <button class="icon-button close-dialog" id="closeScheduleForm" type="button" aria-label="Tutup form jadwal"><i data-lucide="x"></i></button>
+      </div>
+
+      <p class="schedule-info-banner" id="scheduleDuplicateHint" hidden>
+        <i data-lucide="copy"></i>
+        <span>Salinan jadwal — sesuaikan hari atau jam lalu simpan.</span>
+      </p>
+
+      <label class="field-label" for="scheduleSubjectTrigger">Mata kuliah</label>
+      <input type="hidden" id="scheduleSubjectIdInput">
+      <button class="form-control select-trigger subject-picker-trigger" id="scheduleSubjectTrigger" type="button" aria-label="Pilih Mata Kuliah" aria-haspopup="dialog" aria-controls="subjectPickerDialog" aria-expanded="false">
+        <span class="subject-picker-value" id="scheduleSubjectValue">Pilih Mata Kuliah</span>
+        <i class="select-trigger-icon" data-lucide="chevron-down"></i>
+      </button>
+      <p class="field-error" id="scheduleSubjectError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Pilih mata kuliah untuk jadwal ini.</span></p>
+
+      <div class="status-switch-row schedule-switch-row">
+        <div class="status-switch-copy">
+          <span class="field-label status-switch-title">Berulang setiap minggu</span>
+          <span class="muted-copy" id="scheduleRecurringHint">Jadwal tampil rutin setiap minggu pada hari terpilih</span>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="scheduleRecurringToggle" checked aria-label="Jadwal berulang setiap minggu">
+          <span class="ios-switch-track" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+        </label>
+      </div>
+
+      <fieldset class="schedule-day-fieldset" id="scheduleDayFieldset">
+        <legend class="field-label">Hari perkuliahan</legend>
+        <div class="schedule-day-pills" id="scheduleDayPills" role="radiogroup" aria-label="Pilih hari">
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="1" checked><span>Sen</span></label>
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="2"><span>Sel</span></label>
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="3"><span>Rab</span></label>
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="4"><span>Kam</span></label>
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="5"><span>Jum</span></label>
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="6"><span>Sab</span></label>
+          <label class="schedule-day-pill"><input type="radio" name="scheduleDay" value="7"><span>Min</span></label>
+        </div>
+      </fieldset>
+
+      <div id="scheduleSpecificDateField" hidden>
+        <label class="field-label" for="scheduleSpecificDateTrigger">Tanggal pelaksanaan</label>
+        <input type="hidden" id="scheduleSpecificDateInput">
+        <button class="form-control picker-trigger" id="scheduleSpecificDateTrigger" type="button" aria-label="Pilih tanggal jadwal" aria-haspopup="dialog" aria-controls="datePickerDialog" aria-expanded="false">
+          <i class="picker-leading-icon" data-lucide="calendar"></i>
+          <span class="picker-trigger-value" id="scheduleSpecificDateValue">Pilih tanggal</span>
+        </button>
+      </div>
+
+      <div class="deadline-fields schedule-time-fields">
+        <div>
+          <label class="field-label" for="scheduleStartTimeTrigger">Jam mulai</label>
+          <input type="hidden" id="scheduleStartTimeInput" value="08:00">
+          <button class="form-control picker-trigger has-value" id="scheduleStartTimeTrigger" type="button" aria-label="Pilih jam mulai" aria-haspopup="dialog" aria-controls="timePickerDialog" aria-expanded="false">
+            <i class="picker-leading-icon" data-lucide="clock"></i>
+            <span class="picker-trigger-value" id="scheduleStartTimeValue">08.00</span>
+          </button>
+        </div>
+        <div>
+          <label class="field-label" for="scheduleEndTimeTrigger">Jam selesai</label>
+          <input type="hidden" id="scheduleEndTimeInput" value="09:40">
+          <button class="form-control picker-trigger has-value" id="scheduleEndTimeTrigger" type="button" aria-label="Pilih jam selesai" aria-haspopup="dialog" aria-controls="timePickerDialog" aria-expanded="false">
+            <i class="picker-leading-icon" data-lucide="clock"></i>
+            <span class="picker-trigger-value" id="scheduleEndTimeValue">09.40</span>
+          </button>
+        </div>
+      </div>
+      <p class="field-error" id="scheduleTimeError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Jam selesai harus lebih akhir dari jam mulai.</span></p>
+
+      <div class="schedule-conflict-alert" id="scheduleConflictAlert" role="alert" hidden>
+        <i data-lucide="alert-circle"></i>
+        <div class="schedule-conflict-copy">
+          <strong>Bentrok jadwal terdeteksi</strong>
+          <p id="scheduleConflictMessage"></p>
+        </div>
+      </div>
+
+      <label class="field-label" for="scheduleRoomInput">Ruangan / Tautan</label>
+      <input class="form-control" type="text" id="scheduleRoomInput" placeholder="Contoh: Ruang B-203 · Gd. FTI atau Zoom" maxlength="120" autocomplete="off">
+
+      <div class="schedule-choice-grid">
+        <fieldset class="schedule-inline-fieldset">
+          <legend class="field-label">Mode kelas</legend>
+          <div class="schedule-segmented-radios">
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleType" value="Teori" checked><span>Teori</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleType" value="Praktikum"><span>Praktikum</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleType" value="Online"><span>Online</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="schedule-inline-fieldset">
+          <legend class="field-label">Status perkuliahan</legend>
+          <div class="schedule-segmented-radios schedule-status-radios">
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleStatus" value="active" checked><span>Aktif</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleStatus" value="online"><span>Online</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleStatus" value="rescheduled"><span>Pengganti</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="scheduleStatus" value="cancelled"><span>Libur</span></label>
+          </div>
+        </fieldset>
+      </div>
+
+      <label class="field-label" for="scheduleNoteInput">Catatan <span class="optional-label">opsional</span></label>
+      <input class="form-control" type="text" id="scheduleNoteInput" placeholder="Informasi tambahan sesi kelas" maxlength="180" autocomplete="off">
+
+      <!-- Temporary Schedule Override Box -->
+      <div class="schedule-temp-box" id="scheduleTempSection">
+        <div class="schedule-temp-header">
+          <div class="status-switch-copy">
+            <span class="field-label status-switch-title">Perubahan jadwal sementara</span>
+            <span class="muted-copy">Pindah tanggal/jam atau ubah status khusus 1 pertemuan</span>
+          </div>
+          <label class="ios-switch">
+            <input type="checkbox" id="scheduleTempToggle" aria-label="Aktifkan perubahan jadwal sementara">
+            <span class="ios-switch-track" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+          </label>
+        </div>
+
+        <div class="schedule-temp-fields" id="scheduleTempFields" hidden>
+          <div class="deadline-fields">
+            <div>
+              <label class="field-label" for="scheduleTempOrigDateTrigger">Tanggal sesi asal</label>
+              <input type="hidden" id="scheduleTempOrigDateInput">
+              <button class="form-control picker-trigger" id="scheduleTempOrigDateTrigger" type="button" aria-label="Pilih tanggal sesi asal" aria-haspopup="dialog" aria-controls="datePickerDialog" aria-expanded="false">
+                <i class="picker-leading-icon" data-lucide="calendar"></i>
+                <span class="picker-trigger-value" id="scheduleTempOrigDateValue">Pilih tanggal</span>
+              </button>
+            </div>
+            <div>
+              <label class="field-label" for="scheduleTempTargetDateTrigger">Tanggal pengganti</label>
+              <input type="hidden" id="scheduleTempTargetDateInput">
+              <button class="form-control picker-trigger" id="scheduleTempTargetDateTrigger" type="button" aria-label="Pilih tanggal pengganti" aria-haspopup="dialog" aria-controls="datePickerDialog" aria-expanded="false">
+                <i class="picker-leading-icon" data-lucide="calendar"></i>
+                <span class="picker-trigger-value" id="scheduleTempTargetDateValue">Pilih tanggal</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="deadline-fields">
+            <div>
+              <label class="field-label" for="scheduleTempStartTrigger">Jam mulai baru</label>
+              <input type="hidden" id="scheduleTempStartInput">
+              <button class="form-control picker-trigger" id="scheduleTempStartTrigger" type="button" aria-label="Pilih jam mulai pengganti" aria-haspopup="dialog" aria-controls="timePickerDialog" aria-expanded="false">
+                <i class="picker-leading-icon" data-lucide="clock"></i>
+                <span class="picker-trigger-value" id="scheduleTempStartValue">08.00</span>
+              </button>
+            </div>
+            <div>
+              <label class="field-label" for="scheduleTempEndTrigger">Jam selesai baru</label>
+              <input type="hidden" id="scheduleTempEndInput">
+              <button class="form-control picker-trigger" id="scheduleTempEndTrigger" type="button" aria-label="Pilih jam selesai pengganti" aria-haspopup="dialog" aria-controls="timePickerDialog" aria-expanded="false">
+                <i class="picker-leading-icon" data-lucide="clock"></i>
+                <span class="picker-trigger-value" id="scheduleTempEndValue">09.40</span>
+              </button>
+            </div>
+          </div>
+          <p class="field-error" id="scheduleTempTimeError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Jam selesai pengganti harus lebih akhir dari jam mulai.</span></p>
+
+          <label class="field-label" for="scheduleTempRoomInput">Ruangan pengganti <span class="optional-label">opsional</span></label>
+          <input class="form-control" type="text" id="scheduleTempRoomInput" placeholder="Kosongkan jika ruangan tetap sama" maxlength="120" autocomplete="off">
+
+          <fieldset class="schedule-inline-fieldset">
+            <legend class="field-label">Status sementara</legend>
+            <div class="schedule-segmented-radios">
+              <label class="schedule-radio-pill"><input type="radio" name="scheduleTempStatus" value="rescheduled" checked><span>Dijadwal ulang</span></label>
+              <label class="schedule-radio-pill"><input type="radio" name="scheduleTempStatus" value="online"><span>Online</span></label>
+              <label class="schedule-radio-pill"><input type="radio" name="scheduleTempStatus" value="cancelled"><span>Libur</span></label>
+            </div>
+          </fieldset>
+
+          <label class="field-label" for="scheduleTempNoteInput">Alasan / catatan <span class="optional-label">opsional</span></label>
+          <input class="form-control" type="text" id="scheduleTempNoteInput" placeholder="Contoh: Pindah jam karena seminar" maxlength="160" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="secondary-button" type="button" id="cancelScheduleForm">Batal</button>
+        <button class="primary-button save-button" id="saveScheduleBtn" type="submit"><i data-lucide="check"></i><span>Simpan jadwal</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete Schedule Confirmation Dialog -->
+  <dialog class="confirm-dialog" id="deleteScheduleDialog" aria-labelledby="deleteScheduleDialogTitle">
+    <div class="confirm-content">
+      <span class="confirm-icon"><i data-lucide="trash-2"></i></span>
+      <h2 id="deleteScheduleDialogTitle">Hapus jadwal ini?</h2>
+      <p id="deleteScheduleName" class="confirm-subject-name"></p>
+      <p id="deleteScheduleMeta" class="muted-copy"></p>
+      <div class="confirm-actions">
+        <button class="secondary-button" type="button" id="cancelDeleteSchedule">Batal</button>
+        <button class="danger-button" type="button" id="confirmDeleteSchedule">Hapus</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Add / Edit Academic Semester Modal & Sheet -->
+  <dialog class="ui-sheet-dialog semester-form-dialog" id="semesterFormDialog" aria-labelledby="semesterDialogTitle">
+    <form class="task-form ui-sheet-surface" id="semesterForm" novalidate>
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow" id="semesterDialogEyebrow">Semester akademik</p>
+          <h2 id="semesterDialogTitle">Buat Semester Baru</h2>
+        </div>
+        <button class="icon-button close-dialog" id="closeSemesterForm" type="button" aria-label="Tutup form semester"><i data-lucide="x"></i></button>
+      </div>
+
+      <label class="field-label" for="semesterNameInput">Nama semester</label>
+      <input class="form-control title-control" type="text" id="semesterNameInput" placeholder="Contoh: Semester 4" maxlength="60" autocomplete="off">
+      <p class="field-error" id="semesterNameError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Nama semester tidak boleh kosong.</span></p>
+
+      <div class="subject-meta-fields">
+        <div>
+          <label class="field-label" for="semesterYearInput">Tahun akademik</label>
+          <input class="form-control" type="text" id="semesterYearInput" placeholder="Contoh: 2026/2027" maxlength="20" autocomplete="off">
+        </div>
+        <fieldset class="schedule-inline-fieldset semester-term-fieldset">
+          <legend class="field-label">Periode</legend>
+          <div class="schedule-segmented-radios">
+            <label class="schedule-radio-pill"><input type="radio" name="semesterTerm" value="Ganjil" checked><span>Ganjil</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="semesterTerm" value="Genap"><span>Genap</span></label>
+            <label class="schedule-radio-pill"><input type="radio" name="semesterTerm" value="Pendek"><span>Pendek</span></label>
+          </div>
+        </fieldset>
+      </div>
+      <p class="field-error" id="semesterYearError" role="alert" hidden><i data-lucide="alert-circle"></i><span>Tahun akademik tidak boleh kosong.</span></p>
+
+      <div class="status-switch-row schedule-switch-row" id="semesterActivateRow">
+        <div class="status-switch-copy">
+          <span class="field-label status-switch-title">Jadikan semester aktif</span>
+          <span class="muted-copy">Beranda, Tugas, dan Jadwal akan menampilkan semester ini</span>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="semesterSetActiveToggle" checked aria-label="Jadikan semester aktif">
+          <span class="ios-switch-track" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="status-switch-row schedule-switch-row" id="semesterArchivePrevRow">
+        <div class="status-switch-copy">
+          <span class="field-label status-switch-title">Arsipkan semester sebelumnya</span>
+          <span class="muted-copy">Arsip tugas, mata kuliah, dan jadwal sebelumnya tetap tersimpan aman</span>
+        </div>
+        <label class="ios-switch">
+          <input type="checkbox" id="semesterArchivePrevToggle" checked aria-label="Arsipkan semester sebelumnya">
+          <span class="ios-switch-track" aria-hidden="true"><span class="ios-switch-thumb"></span></span>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button class="secondary-button" type="button" id="cancelSemesterForm">Batal</button>
+        <button class="primary-button save-button" id="saveSemesterBtn" type="submit"><i data-lucide="check"></i><span>Simpan semester</span></button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Floating iOS Popover Menu (Desktop Select Filter) -->
   <div class="ui-popover" id="subjectFilterPopover" role="listbox" aria-label="Filter mata kuliah" hidden></div>
 
   <!-- Floating iOS Context Menu (Task Actions) -->
   <div class="ui-popover context-menu" id="taskContextMenu" role="menu" aria-label="Tindakan tugas" hidden></div>
 
+  <div class="schedule-reminder-region" id="scheduleReminderRegion" aria-live="assertive" aria-atomic="true"></div>
   <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
   <script src="./script.js" defer></script>
 </body>
