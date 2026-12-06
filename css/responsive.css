@@ -1,0 +1,611 @@
+/* Scoped Theme Transitions (only active during theme switch) */
+body.is-theme-switching,
+body.is-theme-switching .summary-panel,
+body.is-theme-switching .home-schedule-panel,
+body.is-theme-switching .home-schedule-item,
+body.is-theme-switching .nearest-section,
+body.is-theme-switching .nearest-task,
+body.is-theme-switching .task-card,
+body.is-theme-switching .task-tag,
+body.is-theme-switching .calendar-panel,
+body.is-theme-switching .calendar-day,
+body.is-theme-switching .schedule-next-card,
+body.is-theme-switching .schedule-nav-panel,
+body.is-theme-switching .schedule-card,
+body.is-theme-switching .schedule-day-col,
+body.is-theme-switching .schedule-mini-card,
+body.is-theme-switching .progress-overview,
+body.is-theme-switching .progress-ring-inner,
+body.is-theme-switching .stat-tile,
+body.is-theme-switching .subject-stat,
+body.is-theme-switching .settings-section,
+body.is-theme-switching .settings-nav-item,
+body.is-theme-switching .settings-card-icon,
+body.is-theme-switching .semester-scope-bar,
+body.is-theme-switching .semester-active-summary,
+body.is-theme-switching .semester-manage-item,
+body.is-theme-switching .subject-manage-item,
+body.is-theme-switching .schedule-manage-item,
+body.is-theme-switching .reminder-lead-options,
+body.is-theme-switching .reminder-lead-btn,
+body.is-theme-switching .reminder-status-box,
+body.is-theme-switching .theme-option,
+body.is-theme-switching .search-field,
+body.is-theme-switching .form-control,
+body.is-theme-switching .ui-sheet-surface,
+body.is-theme-switching .confirm-content,
+body.is-theme-switching .picker-search-wrap,
+body.is-theme-switching .picker-option,
+body.is-theme-switching .picker-option-indicator,
+body.is-theme-switching .bottom-nav,
+body.is-theme-switching .ui-popover,
+body.is-theme-switching .toast {
+  transition-property: background-color, color, border-color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+
+/* Desktop & Large Screen (> 1024px) */
+@media (min-width: 681px) {
+  .page-view {
+    padding-top: 34px;
+  }
+}
+
+/* Tablet & Small Laptop (769px - 1024px) */
+@media (max-width: 1024px) {
+  .summary-panel {
+    gap: 18px;
+    padding: 20px;
+  }
+
+  .home-grid {
+    grid-template-columns: minmax(0, 1.25fr) minmax(220px, 0.85fr);
+    gap: 24px;
+    margin-top: 28px;
+  }
+
+  .schedule-week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Large Smartphone & Tablet (431px - 768px) */
+@media (max-width: 768px) {
+  .summary-panel {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .summary-progress {
+    padding: 14px 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .home-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 26px;
+  }
+
+  .task-controls {
+    grid-template-columns: minmax(0, 1fr) minmax(175px, 220px);
+  }
+
+  .schedule-week-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile Bottom Sheet & Single-Column Controls (<= 680px) */
+@media (max-width: 680px) {
+  .topbar {
+    height: 62px;
+  }
+
+  .page-view {
+    min-height: calc(100vh - 165px);
+    padding: 20px 0 20px;
+  }
+
+  .primary-button,
+  .secondary-button,
+  .danger-button {
+    min-height: 43px;
+    padding: 0 14px;
+  }
+
+  .nearest-section {
+    padding: 16px;
+  }
+
+  .home-schedule-panel {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .home-schedule-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .task-controls {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .task-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .filter-chips {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .task-total {
+    align-self: flex-end;
+    font-size: 11px;
+  }
+
+  .task-card {
+    gap: 10px;
+    padding: 12px;
+    border-radius: 15px;
+  }
+
+  .task-meta {
+    gap: 5px;
+  }
+
+  .calendar-panel {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .calendar-weekdays,
+  .calendar-grid {
+    gap: 3px;
+  }
+
+  .calendar-day {
+    border-radius: 10px;
+    font-size: 12px;
+  }
+
+  .calendar-day-section {
+    margin-top: 22px;
+  }
+
+  .schedule-page-heading {
+    align-items: flex-start;
+  }
+
+  .schedule-view-switch {
+    width: 100%;
+  }
+
+  .schedule-next-card {
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .schedule-nav-panel {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .schedule-day-strip {
+    gap: 4px;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .schedule-day-btn {
+    min-height: 58px;
+    border-radius: 12px;
+  }
+
+  .schedule-day-num {
+    font-size: 14px;
+  }
+
+  .schedule-card {
+    grid-template-columns: 82px minmax(0, 1fr);
+    gap: 11px;
+    padding: 13px 14px;
+    border-radius: 16px;
+  }
+
+  .schedule-time-rail {
+    padding-right: 10px;
+  }
+
+  .schedule-time-start {
+    font-size: 14px;
+  }
+
+  .progress-overview {
+    gap: 15px;
+    padding: 16px;
+    border-radius: 18px;
+  }
+
+  .progress-ring {
+    width: 72px;
+    height: 72px;
+    flex-basis: 72px;
+  }
+
+  .progress-ring-inner {
+    width: 58px;
+    height: 58px;
+  }
+
+  .progress-stats {
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .stat-tile {
+    padding: 12px 11px;
+    border-radius: 14px;
+  }
+
+  .theme-options {
+    gap: 8px;
+  }
+
+  .theme-option {
+    min-width: 0;
+    min-height: 52px;
+    gap: 8px;
+    padding: 0 12px;
+    font-size: 12.5px;
+  }
+
+  .settings-subjects-header {
+    align-items: flex-start;
+  }
+
+  .subject-manage-item {
+    padding: 11px 10px 11px 13px;
+  }
+
+  .subject-manage-name {
+    font-size: 13px;
+  }
+
+  .bottom-nav {
+    width: calc(100% - 16px);
+    min-height: 62px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 4px 4px;
+    border-radius: 20px;
+  }
+
+  .schedule-reminder-region {
+    right: 12px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    left: 12px;
+  }
+
+  .nav-item {
+    min-height: 50px;
+    gap: 2px;
+    padding: 2px 2px;
+    font-size: clamp(0.58rem, 0.52rem + 0.2vw, 0.65rem);
+  }
+
+  .nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* Bottom Sheet Presentation on Mobile */
+  .ui-sheet-dialog {
+    padding: 0;
+  }
+
+  .ui-sheet-dialog[open] {
+    place-items: end center;
+  }
+
+  .ui-sheet-surface,
+  .choice-sheet,
+  .picker-sheet {
+    width: 100%;
+    max-height: min(92dvh, 800px);
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    opacity: 1;
+    transform: translate3d(0, 100%, 0);
+    transition: transform 220ms var(--ease);
+  }
+
+  .ui-sheet-dialog.is-open .ui-sheet-surface {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .ui-sheet-dialog.is-closing .ui-sheet-surface {
+    opacity: 1;
+    transform: translate3d(0, 100%, 0);
+    transition-duration: 155ms;
+  }
+
+  .sheet-handle {
+    display: block;
+    width: 38px;
+    height: 4.5px;
+    flex: 0 0 4.5px;
+    margin: 0 auto 14px;
+    border-radius: var(--radius-pill);
+    background: var(--line-strong);
+  }
+
+  .task-form {
+    padding: 10px 18px 0;
+  }
+
+  .choice-sheet {
+    max-height: min(82dvh, 680px);
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .picker-sheet {
+    padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+
+  .form-control,
+  .search-field input {
+    font-size: 15px;
+  }
+
+  .priority-option {
+    font-size: 12px;
+  }
+
+  .form-actions {
+    position: sticky;
+    bottom: 0;
+    margin: 18px -18px 0;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+    background: var(--surface);
+  }
+}
+
+/* Standard Smartphone (375px - 430px) */
+@media (max-width: 430px) {
+  .filter-chips {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 0;
+  }
+
+  .filter-chip {
+    min-height: 34px;
+    padding: 0 12px;
+  }
+
+  .priority-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .subject-stat {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 11px 12px;
+  }
+
+  .subject-stat-name {
+    font-size: 12px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .subject-track {
+    grid-column: 1 / -1;
+  }
+
+  .calendar-day {
+    aspect-ratio: 1 / 0.96;
+    min-height: 36px;
+  }
+
+  .deadline-fields {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 8px;
+  }
+
+  .subject-meta-fields {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .schedule-status-radios {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schedule-manage-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .schedule-manage-actions {
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .semester-manage-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .semester-manage-actions {
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  .schedule-card {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .schedule-time-rail {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 0 0 8px;
+    border-right: 0;
+    border-bottom: 1.5px solid var(--line);
+  }
+
+  .schedule-card.is-next-session .schedule-time-rail {
+    border-bottom-color: var(--primary);
+  }
+
+  .schedule-card.is-ongoing-session .schedule-time-rail {
+    border-bottom-color: var(--success);
+  }
+
+  .schedule-time-duration {
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .form-actions {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .save-button {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .time-wheel-frame {
+    height: 196px;
+  }
+
+  .time-wheel-col {
+    height: 196px;
+    padding: 76px 0;
+  }
+
+  .confirm-content,
+  .confirm-content--wide {
+    width: min(calc(100vw - 24px), 400px);
+    padding: 20px 18px 18px;
+  }
+}
+
+/* Small Smartphone (320px - 360px) */
+@media (max-width: 360px) {
+  .topbar {
+    height: 56px;
+  }
+
+  .page-view {
+    padding: 16px 0 18px;
+  }
+
+  .summary-panel {
+    padding: 15px 14px;
+  }
+
+  .summary-block {
+    gap: 6px;
+  }
+
+  .progress-overview {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px;
+  }
+
+  .progress-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .progress-stats .stat-tile:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .theme-options {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-subjects-header .compact-button {
+    width: 100%;
+  }
+
+  .deadline-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .task-form {
+    padding: 10px 14px 0;
+  }
+
+  .task-form .field-label {
+    margin-top: 9px;
+  }
+
+  .description-control {
+    min-height: 54px;
+  }
+
+  .choice-sheet,
+  .picker-sheet {
+    padding: 10px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .form-actions {
+    margin: 12px -14px 0;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav {
+    width: calc(100% - 10px);
+    padding: 4px 2px;
+  }
+
+  .nav-item {
+    padding: 2px 1px;
+    font-size: 9px;
+    letter-spacing: -0.025em;
+  }
+
+  .nav-item svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  dialog::backdrop {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

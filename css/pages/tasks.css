@@ -1,0 +1,362 @@
+/* Task List & Cards */
+.task-list {
+  display: grid;
+  gap: 10px;
+}
+
+.task-group {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.group-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 2px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.group-heading-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.group-heading small {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.task-swipe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--surface-soft);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 84px;
+}
+
+.swipe-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  visibility: hidden;
+}
+
+.is-edit-open .swipe-actions,
+.is-delete-open .swipe-actions {
+  visibility: visible;
+}
+
+.is-edit-open .swipe-delete,
+.is-delete-open .swipe-edit {
+  visibility: hidden;
+}
+
+.swipe-actions button {
+  min-width: 78px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.swipe-actions button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.swipe-edit {
+  background: var(--primary);
+}
+
+.swipe-delete {
+  background: var(--danger);
+}
+
+.task-card {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 78px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 220ms var(--ease), background-color 160ms ease, border-color 160ms ease;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.task-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--line));
+  box-shadow: var(--shadow);
+}
+
+.task-card.is-completed {
+  background: color-mix(in srgb, var(--surface) 74%, var(--surface-soft));
+}
+
+.task-card.is-context-open {
+  border-color: color-mix(in srgb, var(--primary) 42%, var(--line));
+  box-shadow: var(--shadow);
+}
+
+.is-edit-open .task-card {
+  transform: translateX(78px);
+}
+
+.is-delete-open .task-card {
+  transform: translateX(-78px);
+}
+
+.task-check {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  place-items: center;
+  padding: 0;
+  border: 1.75px solid var(--line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  transition: transform 220ms var(--spring), border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.task-check:active {
+  transform: scale(0.88);
+}
+
+.task-check:hover {
+  border-color: var(--primary);
+  color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.task-check svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.8;
+}
+
+.is-completed .task-check {
+  transform: scale(1.04);
+  border-color: var(--success);
+  background: var(--success);
+  color: #ffffff;
+}
+
+.task-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.task-title {
+  margin: 0;
+  font-size: clamp(0.8125rem, 0.78rem + 0.18vw, 0.875rem);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1.5px;
+  transition: color 240ms ease, text-decoration-color 260ms var(--ease);
+}
+
+.is-completed .task-title {
+  color: var(--muted);
+  text-decoration-line: line-through;
+  text-decoration-color: currentColor;
+}
+
+.task-appear {
+  animation: task-enter 220ms var(--ease) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
+.is-completing .task-check {
+  animation: check-pop 280ms var(--spring) both;
+}
+
+.is-completing .task-check svg path {
+  animation: checkmark-draw 220ms 35ms var(--ease) both;
+}
+
+.is-unchecking .task-check {
+  animation: check-dismiss 170ms var(--ease) both;
+}
+
+.task-description {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: clamp(0.72rem, 0.69rem + 0.15vw, 0.78rem);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.task-tag {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 22px;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--text-secondary);
+  font-size: clamp(0.625rem, 0.6rem + 0.12vw, 0.6875rem);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.task-tag svg {
+  width: 11px;
+  height: 11px;
+}
+
+.status-tag::before,
+.priority-tag::before {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.status-pending {
+  color: var(--muted);
+}
+
+.status-complete {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 11%, var(--surface));
+}
+
+.priority-low {
+  color: var(--success);
+}
+
+.priority-medium {
+  color: var(--primary);
+}
+
+.priority-high {
+  color: var(--warning);
+}
+
+.priority-urgent {
+  color: var(--danger);
+}
+
+.task-deadline.is-overdue {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 11%, var(--surface));
+}
+
+.task-deadline.is-today {
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+}
+
+.task-more {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 180ms var(--spring);
+}
+
+.task-more:hover,
+.task-more[aria-expanded="true"] {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.task-more svg {
+  width: 18px;
+  height: 18px;
+}
+
+.empty-state {
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-state strong {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.empty-state p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.empty-state svg {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 9px;
+  color: var(--primary);
+}
+
+.compact-list {
+  gap: 8px;
+}
+
+.compact-list .task-card {
+  min-height: 68px;
+  padding: 11px 13px;
+}
+
+.compact-list .task-description {
+  display: none;
+}

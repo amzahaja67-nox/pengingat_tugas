@@ -1,0 +1,134 @@
+/* Progress Page */
+.progress-overview {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.progress-ring {
+  --progress: 0%;
+  display: grid;
+  width: 86px;
+  height: 86px;
+  flex: 0 0 86px;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--primary) var(--progress), var(--surface-soft) 0);
+  transition: --progress 520ms var(--ease), background-color 240ms ease;
+}
+
+.progress-ring-inner {
+  display: flex;
+  width: 70px;
+  height: 70px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.progress-ring-inner strong {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.progress-ring-inner span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.progress-overview-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.progress-overview-copy h2 {
+  font-size: clamp(0.95rem, 0.9rem + 0.3vw, 1.0625rem);
+}
+
+.progress-overview-copy .eyebrow {
+  margin-bottom: 5px;
+}
+
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 13px 0 34px;
+}
+
+.stat-tile {
+  min-width: 0;
+  padding: 16px 17px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-tile strong {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(1.25rem, 1.1rem + 0.75vw, 1.4375rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.subject-progress-section {
+  max-width: 720px;
+}
+
+.subject-stats {
+  display: grid;
+  gap: 9px;
+}
+
+.subject-stat {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.65fr) minmax(100px, 1fr) 46px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.subject-stat-name {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subject-stat-count {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.subject-track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+}
+
+.subject-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success);
+  transition: width 350ms var(--ease);
+}

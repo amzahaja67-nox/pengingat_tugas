@@ -1,0 +1,297 @@
+/* Home Summary & Cards */
+.summary-panel {
+  display: grid;
+  grid-template-columns: 1fr minmax(210px, 0.72fr);
+  align-items: center;
+  gap: 24px;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.summary-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr) 1px minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(8px, 2.2vw, 16px);
+}
+
+.summary-item {
+  min-width: 0;
+}
+
+.summary-label {
+  display: block;
+  color: var(--muted);
+  font-size: clamp(0.6875rem, 0.65rem + 0.14vw, 0.75rem);
+  font-weight: 500;
+}
+
+.summary-value {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(1.25rem, 1.1rem + 0.85vw, 1.5625rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-divider {
+  width: 1px;
+  height: 36px;
+  background: var(--line);
+}
+
+.summary-progress {
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+.progress-copy {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 9px;
+}
+
+.progress-copy strong {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+}
+
+.progress-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 450ms var(--ease);
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(245px, 0.8fr);
+  gap: 32px;
+  margin-top: 28px;
+}
+
+/* Dashboard Today Schedule Card */
+.home-schedule-panel {
+  margin-top: 20px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.home-schedule-heading {
+  margin-bottom: 14px;
+}
+
+.home-schedule-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.home-schedule-item {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 15px;
+  border: 1px solid var(--line);
+  border-left: 3.5px solid var(--subject-color, var(--primary));
+  border-radius: 16px;
+  background: var(--surface-soft);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 180ms var(--spring), box-shadow 160ms ease;
+}
+
+.home-schedule-item:hover {
+  border-color: color-mix(in srgb, var(--subject-color, var(--primary)) 34%, var(--line));
+  border-left-color: var(--subject-color, var(--primary));
+  background: color-mix(in srgb, var(--surface-soft) 50%, var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+
+.home-schedule-item:active {
+  transform: scale(0.985);
+}
+
+.home-schedule-item.is-ongoing-session {
+  border-color: color-mix(in srgb, var(--success) 38%, var(--line));
+  border-left-color: var(--success);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--success) 8%, var(--surface)), var(--surface-soft));
+}
+
+.home-schedule-item.is-next-session {
+  border-color: color-mix(in srgb, var(--primary) 34%, var(--line));
+  border-left-color: var(--primary);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 40%, var(--surface)), var(--surface-soft));
+}
+
+.home-schedule-item.is-finished-session {
+  opacity: 0.74;
+}
+
+.home-schedule-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.home-schedule-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-schedule-time svg {
+  width: 13px;
+  height: 13px;
+  color: var(--primary);
+}
+
+.home-schedule-item.is-ongoing-session .home-schedule-time svg {
+  color: var(--success);
+}
+
+.home-schedule-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.home-schedule-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.home-schedule-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 15px;
+  background: var(--surface-soft);
+}
+
+.home-schedule-empty strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.home-schedule-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.content-section {
+  min-width: 0;
+}
+
+.section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+}
+
+.nearest-section {
+  align-self: start;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.nearest-section h2 {
+  margin-bottom: 13px;
+  font-size: 16px;
+}
+
+.nearest-content {
+  min-height: 78px;
+}
+
+.nearest-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.nearest-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.nearest-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nearest-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.nearest-meta {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.nearest-empty {
+  display: flex;
+  min-height: 68px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 12px;
+}
