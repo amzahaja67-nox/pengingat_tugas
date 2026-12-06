@@ -14,7 +14,26 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body class="is-booting">
-  <div class="app-shell">
+  <div class="ptr-indicator" id="ptrIndicator" role="status" aria-live="polite" aria-hidden="true">
+    <div class="ptr-pill">
+      <span class="ptr-icon" aria-hidden="true">
+        <svg class="ptr-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14"></path>
+          <path d="m19 12-7 7-7-7"></path>
+        </svg>
+        <svg class="ptr-spinner" viewBox="0 0 24 24" fill="none">
+          <circle class="ptr-spinner-track" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.4"></circle>
+          <path class="ptr-spinner-arc" d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path>
+        </svg>
+        <svg class="ptr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"></path>
+        </svg>
+      </span>
+      <span class="ptr-label" id="ptrLabel">Tarik untuk memuat ulang</span>
+    </div>
+  </div>
+
+  <div class="app-shell" id="appShell">
     <header class="topbar">
       <a class="brand" href="#/home" aria-label="Pengingat Tugas, beranda">
         <span class="brand-mark"><img src="./Image/favicon.png" alt="" width="34" height="34" decoding="async"></span>

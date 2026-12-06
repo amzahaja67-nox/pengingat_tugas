@@ -27,7 +27,16 @@ const routeTitles = {
 
 const WHEEL_ITEM_HEIGHT = 44;
 const SEARCH_DEBOUNCE_MS = 140;
+const PTR_ACTIVATION_SLOP = 10;
+const PTR_TRIGGER_DISTANCE = 64;
+const PTR_MAX_PULL = 108;
+const PTR_HOLD_DISTANCE = 56;
+const PTR_MIN_DURATION_MS = 380;
+const PTR_DONE_DISPLAY_MS = 460;
 
+const appShell = document.getElementById('appShell');
+const ptrIndicator = document.getElementById('ptrIndicator');
+const ptrLabel = document.getElementById('ptrLabel');
 const taskForm = document.getElementById('taskForm');
 const taskInput = document.getElementById('taskInput');
 const taskInputError = document.getElementById('taskInputError');
@@ -90,6 +99,18 @@ const settingsSubjectCount = document.getElementById('settingsSubjectCount');
 const taskContextMenu = document.getElementById('taskContextMenu');
 const toastRegion = document.getElementById('toastRegion');
 const calendarGrid = document.getElementById('calendarGrid');
+const allDialogs = [
+  taskDialog,
+  subjectPickerDialog,
+  subjectFilterDialog,
+  datePickerDialog,
+  timePickerDialog,
+  deleteDialog,
+  subjectFormDialog,
+  deleteSubjectDialog
+];
+const datePresetChips = Array.from(datePickerDialog.querySelectorAll('[data-date-preset]'));
+const timePresetChips = Array.from(timePickerDialog.querySelectorAll('[data-time-preset]'));
 const taskContainers = [
   document.getElementById('homeTodayTasks'),
   document.getElementById('taskListContainer'),
@@ -98,6 +119,7 @@ const taskContainers = [
 
 let tasks = [];
 let tasksVersion = 0;
+let subjectsVersion = 0;
 let cachedTaskIndex = null;
 let cachedTaskIndexVersion = -1;
 let cachedTaskIndexDate = '';
@@ -131,11 +153,36 @@ let hourWheelItems = [];
 let minuteWheelItems = [];
 let lastSelectedHourBtn = null;
 let lastSelectedMinuteBtn = null;
+let isSyncingTimeWheels = false;
+let dpRenderedMonthKey = '';
+let dpRenderedTasksVersion = -1;
+let dpDayButtonsByDate = new Map();
+let dpSelectedDateBtn = null;
+let dpTodayDateBtn = null;
+let subjectPickerRenderedKey = '';
+let subjectPickerSelectedBtn = null;
+
+const ptrState = {
+  tracking: false,
+  isPulling: false,
+  isRefreshing: false,
+  isReady: false,
+  source: null,
+  startX: 0,
+  startY: 0,
+  pullDistance: 0,
+  rafId: 0,
+  settleTimer: 0,
+  lastTouchTime: 0
+};
 
 const iconSvgCache = new Map();
+const dateAriaLabelCache = new Map();
 const countAnimations = new WeakMap();
 const countValues = new WeakMap();
 const dialogCloseTimers = new WeakMap();
+const dialogOpenFrames = new WeakMap();
+const dialogAfterCloseCallbacks = new WeakMap();
 const popoverCloseTimers = new WeakMap();
 const wheelScrollTimers = new WeakMap();
 const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,6 +196,12 @@ const pickerDateFormatter = new Intl.DateTimeFormat('id-ID', {
   year: 'numeric'
 });
 const fullDateFormatter = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' });
+const todayLabelFormatter = new Intl.DateTimeFormat('id-ID', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric'
+});
 const monthYearFormatter = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' });
 const selectedAgendaFormatter = new Intl.DateTimeFormat('id-ID', {
   weekday: 'long',
@@ -290,7 +343,92 @@ function saveTasks() {
 }
 
 function saveSubjects() {
+  subjectsVersion += 1;
   localStorage.setItem('azkaSubjectsVanilla', JSON.stringify(subjects));
+}
+
+function loadSubjectsFromStorage({ persistDefaultIfMissing = false } = {}) {
+  const savedSubjects = localStorage.getItem('azkaSubjectsVanilla');
+  if (savedSubjects !== null) {
+    try {
+      const parsed = JSON.parse(savedSubjects);
+      subjects = Array.isArray(parsed)
+        ? parsed.filter((item) => typeof item === 'string' && item.trim())
+        : [...defaultSubjects];
+    } catch {
+      subjects = [...defaultSubjects];
+    }
+    subjectsVersion += 1;
+  } else {
+    subjects = [...defaultSubjects];
+    if (persistDefaultIfMissing) saveSubjects();
+    else subjectsVersion += 1;
+  }
+}
+
+function loadTasksFromStorage() {
+  const savedTasks = localStorage.getItem('azkaTasksVanilla');
+  if (savedTasks) {
+    try {
+      const parsedTasks = JSON.parse(savedTasks);
+      if (Array.isArray(parsedTasks)) {
+        tasks = parsedTasks.filter((task) => task && typeof task === 'object' && ![101, 102, 103].includes(task.id));
+      } else {
+        tasks = [];
+      }
+    } catch {
+      tasks = [];
+    }
+  } else {
+    tasks = [];
+  }
+  tasksVersion += 1;
+  cachedTaskIndex = null;
+  cachedTaskIndexVersion = -1;
+  cachedTaskIndexDate = '';
+}
+
+function updateTodayLabel() {
+  const todayEl = document.getElementById('todayLabel');
+  if (todayEl) todayEl.textContent = todayLabelFormatter.format(new Date());
+}
+
+function refreshAppData() {
+  closeTaskActions();
+  closePopover(activePopover, true);
+
+  loadSubjectsFromStorage({ persistDefaultIfMissing: false });
+  loadTasksFromStorage();
+
+  const index = getTaskIndex();
+  updateTodayLabel();
+
+  const savedTheme = localStorage.getItem('azkaThemePreference');
+  const nextTheme = savedTheme === 'dark' ? 'dark' : 'light';
+  if (document.body.dataset.theme !== nextTheme) {
+    setTheme(nextTheme, false);
+  }
+
+  if (selectedSubject) {
+    const isValidUnassigned = selectedSubject === '__unassigned__' && index.unassignedCount > 0;
+    const isValidSubject = subjects.includes(selectedSubject);
+    if (!isValidUnassigned && !isValidSubject) {
+      selectedSubject = '';
+    }
+  }
+
+  updateSubjectFilterUI();
+  updateSubjectPickerValue();
+  updateDeadlineTriggerUI();
+  updateDeadlineTimeUI();
+  invalidatePages();
+  syncActivePage();
+
+  return {
+    total: tasks.length,
+    pending: index.pendingCount,
+    completed: index.completedCount
+  };
 }
 
 function getSubjectPickerItems() {
@@ -332,22 +470,77 @@ function syncActivePage() {
 }
 
 /* Unified Dialog / Bottom Sheet Controller */
-function openDialog(dialog, triggerEl = null) {
+function syncDialogScrollLock() {
+  document.documentElement.classList.toggle('has-open-dialog', hasOpenDialog());
+}
+
+function cancelDialogOpenFrames(dialog) {
+  const frames = dialogOpenFrames.get(dialog);
+  if (!frames) return;
+  if (frames.raf1) window.cancelAnimationFrame(frames.raf1);
+  if (frames.raf2) window.cancelAnimationFrame(frames.raf2);
+  dialogOpenFrames.delete(dialog);
+}
+
+function openDialog(dialog, triggerEl = null, onAfterOpen = null) {
   const pendingTimer = dialogCloseTimers.get(dialog);
   if (pendingTimer) {
     window.clearTimeout(pendingTimer);
     dialogCloseTimers.delete(dialog);
   }
+  dialogAfterCloseCallbacks.delete(dialog);
+  cancelDialogOpenFrames(dialog);
+
   dialog.classList.remove('is-closing');
-  if (!dialog.open) dialog.showModal();
+  const wasOpen = dialog.open;
+  if (!wasOpen) {
+    dialog.classList.remove('is-open');
+    dialog.showModal();
+    syncDialogScrollLock();
+  }
   if (triggerEl) triggerEl.setAttribute('aria-expanded', 'true');
+
+  if (prefersReducedMotion() || wasOpen) {
+    dialog.classList.add('is-open');
+    if (onAfterOpen) onAfterOpen();
+    return;
+  }
+
+  const frameState = { raf1: 0, raf2: 0 };
+  frameState.raf1 = window.requestAnimationFrame(() => {
+    frameState.raf1 = 0;
+    frameState.raf2 = window.requestAnimationFrame(() => {
+      frameState.raf2 = 0;
+      dialogOpenFrames.delete(dialog);
+      if (!dialog.open || dialog.classList.contains('is-closing')) return;
+      dialog.classList.add('is-open');
+      if (onAfterOpen) onAfterOpen();
+    });
+  });
+  dialogOpenFrames.set(dialog, frameState);
 }
 
-function closeDialog(dialog, triggerEl = null) {
+function closeDialog(dialog, triggerEl = null, onAfterClose = null) {
   if (!dialog.open || dialog.classList.contains('is-closing')) return;
+  cancelDialogOpenFrames(dialog);
+  if (onAfterClose) dialogAfterCloseCallbacks.set(dialog, onAfterClose);
+
+  const wasVisible = dialog.classList.contains('is-open');
+  dialog.classList.remove('is-open');
   dialog.classList.add('is-closing');
   if (triggerEl) triggerEl.setAttribute('aria-expanded', 'false');
-  const delay = prefersReducedMotion() ? 0 : isMobileViewport() && dialog.classList.contains('ui-sheet-dialog') ? 165 : 145;
+
+  const delay = prefersReducedMotion() || !wasVisible
+    ? 0
+    : isMobileViewport() && dialog.classList.contains('ui-sheet-dialog')
+      ? 160
+      : 140;
+
+  if (delay === 0) {
+    if (dialog.open) dialog.close();
+    return;
+  }
+
   const timer = window.setTimeout(() => {
     dialogCloseTimers.delete(dialog);
     if (dialog.open) dialog.close();
@@ -364,14 +557,21 @@ function registerDialogDismiss(dialog, onClosed = null, triggerEl = null) {
     closeDialog(dialog, triggerEl);
   });
   dialog.addEventListener('close', () => {
+    cancelDialogOpenFrames(dialog);
     const pendingTimer = dialogCloseTimers.get(dialog);
     if (pendingTimer) {
       window.clearTimeout(pendingTimer);
       dialogCloseTimers.delete(dialog);
     }
-    dialog.classList.remove('is-closing');
+    dialog.classList.remove('is-open', 'is-closing');
+    syncDialogScrollLock();
     if (triggerEl) triggerEl.setAttribute('aria-expanded', 'false');
     if (onClosed) onClosed();
+    const afterClose = dialogAfterCloseCallbacks.get(dialog);
+    if (afterClose) {
+      dialogAfterCloseCallbacks.delete(dialog);
+      afterClose();
+    }
   });
 }
 
@@ -501,19 +701,76 @@ function renderChoiceSheetOptions(container, emptyState, options, query, selecte
 }
 
 /* Subject Picker (Task Form) */
+function syncSubjectPickerSelection() {
+  const selectedValue = subjectInput.value;
+  if (subjectPickerSelectedBtn) {
+    subjectPickerSelectedBtn.classList.remove('is-selected');
+    subjectPickerSelectedBtn.setAttribute('aria-selected', 'false');
+    const oldIndicator = subjectPickerSelectedBtn.querySelector('.picker-option-indicator');
+    if (oldIndicator) oldIndicator.replaceChildren();
+    subjectPickerSelectedBtn = null;
+  }
+
+  if (!selectedValue) return;
+  const buttons = subjectPickerOptions.children;
+  for (let i = 0; i < buttons.length; i += 1) {
+    const btn = buttons[i];
+    if (btn.dataset.pickerValue === selectedValue) {
+      btn.classList.add('is-selected');
+      btn.setAttribute('aria-selected', 'true');
+      const indicator = btn.querySelector('.picker-option-indicator');
+      if (indicator && !indicator.firstChild) indicator.appendChild(createIcon('check'));
+      subjectPickerSelectedBtn = btn;
+      break;
+    }
+  }
+}
+
 function renderSubjectPickerOptions() {
+  const normalizedQuery = subjectPickerSearch.value.trim().toLocaleLowerCase('id-ID');
+  const cacheKey = `${subjectsVersion}|${normalizedQuery}`;
+  if (subjectPickerRenderedKey === cacheKey) {
+    syncSubjectPickerSelection();
+    return;
+  }
+
   const pickerItems = getSubjectPickerItems();
   subjectPickerEmpty.textContent = pickerItems.length
     ? 'Mata kuliah tidak ditemukan.'
     : 'Belum ada mata kuliah. Tambahkan di Pengaturan.';
-  renderChoiceSheetOptions(
-    subjectPickerOptions,
-    subjectPickerEmpty,
-    pickerItems,
-    subjectPickerSearch.value,
-    subjectInput.value,
-    selectSubject
-  );
+
+  const matchingOptions = normalizedQuery
+    ? pickerItems.filter((option) => option.label.toLocaleLowerCase('id-ID').includes(normalizedQuery))
+    : pickerItems;
+
+  subjectPickerEmpty.hidden = matchingOptions.length > 0;
+  subjectPickerSelectedBtn = null;
+  const selectedValue = subjectInput.value;
+  const fragment = document.createDocumentFragment();
+
+  for (let i = 0; i < matchingOptions.length; i += 1) {
+    const option = matchingOptions[i];
+    const isSelected = option.value === selectedValue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `picker-option${isSelected ? ' is-selected' : ''}`;
+    button.dataset.pickerValue = option.value;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(isSelected));
+    const label = document.createElement('span');
+    label.className = 'picker-option-label';
+    label.textContent = option.label;
+    const indicator = document.createElement('span');
+    indicator.className = 'picker-option-indicator';
+    if (isSelected) {
+      indicator.appendChild(createIcon('check'));
+      subjectPickerSelectedBtn = button;
+    }
+    button.append(label, indicator);
+    fragment.appendChild(button);
+  }
+  subjectPickerOptions.replaceChildren(fragment);
+  subjectPickerRenderedKey = cacheKey;
 }
 
 function updateSubjectPickerValue() {
@@ -607,9 +864,19 @@ function updateDeadlineTriggerUI() {
   clearDeadlineBtn.hidden = !value;
 }
 
+function getCachedDateAriaLabel(dateStr, date) {
+  let label = dateAriaLabelCache.get(dateStr);
+  if (!label) {
+    label = fullDateFormatter.format(date);
+    dateAriaLabelCache.set(dateStr, label);
+  }
+  return label;
+}
+
 function renderDatePicker() {
   const year = dpMonth.getFullYear();
   const month = dpMonth.getMonth();
+  const monthKey = `${year}-${month}`;
   dpMonthLabel.textContent = monthYearFormatter.format(dpMonth);
 
   const selectedValue = deadlineInput.value;
@@ -620,15 +887,42 @@ function renderDatePicker() {
   const nextWeekValue = localDateString(addDays(now, 7));
 
   datePresetClear.hidden = !selectedValue;
-  datePickerDialog.querySelectorAll('[data-date-preset]').forEach((chip) => {
+  for (let i = 0; i < datePresetChips.length; i += 1) {
+    const chip = datePresetChips[i];
     const preset = chip.dataset.datePreset;
     const target = preset === 'today' ? todayValue : preset === 'tomorrow' ? tomorrowValue : nextWeekValue;
     chip.classList.toggle('is-active', selectedValue === target);
-  });
+  }
+
+  if (dpRenderedMonthKey === monthKey && dpRenderedTasksVersion === tasksVersion) {
+    const nextTodayBtn = dpDayButtonsByDate.get(todayValue) || null;
+    if (dpTodayDateBtn !== nextTodayBtn) {
+      if (dpTodayDateBtn) dpTodayDateBtn.classList.remove('is-today');
+      if (nextTodayBtn) nextTodayBtn.classList.add('is-today');
+      dpTodayDateBtn = nextTodayBtn;
+    }
+
+    const nextSelectedBtn = selectedValue ? dpDayButtonsByDate.get(selectedValue) || null : null;
+    if (dpSelectedDateBtn !== nextSelectedBtn) {
+      if (dpSelectedDateBtn) {
+        dpSelectedDateBtn.classList.remove('is-selected');
+        dpSelectedDateBtn.setAttribute('aria-pressed', 'false');
+      }
+      if (nextSelectedBtn) {
+        nextSelectedBtn.classList.add('is-selected');
+        nextSelectedBtn.setAttribute('aria-pressed', 'true');
+      }
+      dpSelectedDateBtn = nextSelectedBtn;
+    }
+    return;
+  }
 
   const fragment = document.createDocumentFragment();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
+  dpDayButtonsByDate = new Map();
+  dpSelectedDateBtn = null;
+  dpTodayDateBtn = null;
 
   for (let blank = 0; blank < firstWeekday; blank += 1) {
     const blankEl = document.createElement('span');
@@ -644,10 +938,16 @@ function renderDatePicker() {
     button.type = 'button';
     button.className = 'calendar-day';
     button.dataset.dpDate = dateStr;
-    button.setAttribute('aria-label', fullDateFormatter.format(date));
+    button.setAttribute('aria-label', getCachedDateAriaLabel(dateStr, date));
     button.setAttribute('aria-pressed', String(dateStr === selectedValue));
-    if (dateStr === todayValue) button.classList.add('is-today');
-    if (dateStr === selectedValue) button.classList.add('is-selected');
+    if (dateStr === todayValue) {
+      button.classList.add('is-today');
+      dpTodayDateBtn = button;
+    }
+    if (dateStr === selectedValue) {
+      button.classList.add('is-selected');
+      dpSelectedDateBtn = button;
+    }
     const number = document.createElement('span');
     number.textContent = String(day);
     button.appendChild(number);
@@ -659,9 +959,12 @@ function renderDatePicker() {
       dot.setAttribute('aria-hidden', 'true');
       button.appendChild(dot);
     }
+    dpDayButtonsByDate.set(dateStr, button);
     fragment.appendChild(button);
   }
   dpCalendarGrid.replaceChildren(fragment);
+  dpRenderedMonthKey = monthKey;
+  dpRenderedTasksVersion = tasksVersion;
 }
 
 function openDatePicker() {
@@ -758,20 +1061,29 @@ function syncTimeWheelSelection() {
   }
 
   const currentVal = `${pendingHour}:${pendingMinute}`;
-  timePickerDialog.querySelectorAll('[data-time-preset]').forEach((chip) => {
+  for (let i = 0; i < timePresetChips.length; i += 1) {
+    const chip = timePresetChips[i];
     chip.classList.toggle('is-active', chip.dataset.timePreset === currentVal);
-  });
+  }
 }
 
 function handleWheelScroll(wheel, isHour) {
+  if (isSyncingTimeWheels) return;
   const existing = wheelScrollTimers.get(wheel);
   if (existing) window.cancelAnimationFrame(existing);
   const frame = window.requestAnimationFrame(() => {
+    wheelScrollTimers.delete(wheel);
+    if (isSyncingTimeWheels) return;
     const maxIndex = isHour ? 23 : 59;
     const index = Math.max(0, Math.min(maxIndex, Math.round(wheel.scrollTop / WHEEL_ITEM_HEIGHT)));
     const formatted = String(index).padStart(2, '0');
-    if (isHour) pendingHour = formatted;
-    else pendingMinute = formatted;
+    if (isHour) {
+      if (pendingHour === formatted) return;
+      pendingHour = formatted;
+    } else {
+      if (pendingMinute === formatted) return;
+      pendingMinute = formatted;
+    }
     syncTimeWheelSelection();
   });
   wheelScrollTimers.set(wheel, frame);
@@ -792,11 +1104,12 @@ function openTimePicker() {
   pendingMinute = mm.padStart(2, '0');
   document.getElementById('clearTimeInPicker').hidden = !deadlineTimeInput.value;
   syncTimeWheelSelection();
-  openDialog(timePickerDialog, deadlineTimeTrigger);
-  window.requestAnimationFrame(() => {
-    scrollWheelToValue(hourWheel, Number.parseInt(pendingHour, 10) || 0, false);
-    scrollWheelToValue(minuteWheel, Number.parseInt(pendingMinute, 10) || 0, false);
+  isSyncingTimeWheels = true;
+  openDialog(timePickerDialog, deadlineTimeTrigger, () => {
+    isSyncingTimeWheels = false;
   });
+  hourWheel.scrollTop = (Number.parseInt(pendingHour, 10) || 0) * WHEEL_ITEM_HEIGHT;
+  minuteWheel.scrollTop = (Number.parseInt(pendingMinute, 10) || 0) * WHEEL_ITEM_HEIGHT;
 }
 
 function setDeadlineTime(value) {
@@ -927,13 +1240,12 @@ function openSubjectForm(index = null) {
   document.getElementById('saveSubjectBtn').querySelector('span').textContent = isEdit ? 'Simpan perubahan' : 'Simpan';
   subjectNameInput.value = isEdit ? subjects[index] : '';
 
-  openDialog(subjectFormDialog);
-  if (!isMobileViewport()) {
-    window.requestAnimationFrame(() => {
+  openDialog(subjectFormDialog, null, () => {
+    if (!isMobileViewport()) {
       subjectNameInput.focus({ preventScroll: true });
       if (isEdit) subjectNameInput.select();
-    });
-  }
+    }
+  });
 }
 
 function resetSubjectForm() {
@@ -1141,51 +1453,20 @@ function confirmSubjectDelete() {
 function initialize() {
   if (window.lucide) lucide.createIcons();
 
-  const savedSubjects = localStorage.getItem('azkaSubjectsVanilla');
-  if (savedSubjects !== null) {
-    try {
-      const parsed = JSON.parse(savedSubjects);
-      subjects = Array.isArray(parsed)
-        ? parsed.filter((item) => typeof item === 'string' && item.trim())
-        : [...defaultSubjects];
-    } catch {
-      subjects = [...defaultSubjects];
-    }
-  } else {
-    subjects = [...defaultSubjects];
-    saveSubjects();
-  }
-
-  const savedTasks = localStorage.getItem('azkaTasksVanilla');
-  if (savedTasks) {
-    try {
-      const parsedTasks = JSON.parse(savedTasks);
-      if (Array.isArray(parsedTasks)) {
-        tasks = parsedTasks.filter((task) => ![101, 102, 103].includes(task.id));
-      }
-    } catch {
-      tasks = [];
-    }
-  }
-  tasksVersion += 1;
+  loadSubjectsFromStorage({ persistDefaultIfMissing: true });
+  loadTasksFromStorage();
 
   buildTimeWheels();
   updateSubjectFilterUI();
   updateDeadlineTriggerUI();
   updateDeadlineTimeUI();
-
-  const todayLabel = new Intl.DateTimeFormat('id-ID', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(new Date());
-  document.getElementById('todayLabel').textContent = todayLabel;
+  updateTodayLabel();
 
   const savedTheme = localStorage.getItem('azkaThemePreference');
   setTheme(savedTheme === 'dark' ? 'dark' : 'light', false);
   currentRoute = getRouteFromHash() || 'home';
   bindEvents();
+  bindPullToRefresh();
   initializeRoute();
   window.requestAnimationFrame(() => document.body.classList.remove('is-booting'));
 }
@@ -1217,6 +1498,11 @@ function bindEvents() {
   /* Subject Picker */
   subjectPickerTrigger.addEventListener('click', openSubjectPicker);
   document.getElementById('closeSubjectPicker').addEventListener('click', () => closeDialog(subjectPickerDialog, subjectPickerTrigger));
+  subjectPickerOptions.addEventListener('click', (event) => {
+    const optionBtn = event.target.closest('.picker-option');
+    if (!optionBtn) return;
+    selectSubject(optionBtn.dataset.pickerValue || '');
+  });
   subjectPickerSearch.addEventListener('input', () => {
     clearSubjectSearchBtn.hidden = !subjectPickerSearch.value;
     renderSubjectPickerOptions();
@@ -1284,7 +1570,9 @@ function bindEvents() {
     setDeadlineTime(`${pendingHour}:${pendingMinute}`);
   });
   document.getElementById('clearTimeInPicker').addEventListener('click', () => setDeadlineTime(''));
-  registerDialogDismiss(timePickerDialog, null, deadlineTimeTrigger);
+  registerDialogDismiss(timePickerDialog, () => {
+    isSyncingTimeWheels = false;
+  }, deadlineTimeTrigger);
 
   /* Filter Chips & Debounced Task Search */
   document.querySelectorAll('.filter-chip').forEach((button) => {
@@ -1482,11 +1770,11 @@ function openTaskForm(task = null) {
   updateSubjectPickerValue();
   updateDeadlineTriggerUI();
   updateDeadlineTimeUI();
-  openDialog(taskDialog);
-  taskForm.scrollTop = 0;
-  if (!isMobileViewport()) {
-    window.requestAnimationFrame(() => taskInput.focus({ preventScroll: true }));
-  }
+  openDialog(taskDialog, null, () => {
+    if (!isMobileViewport()) {
+      taskInput.focus({ preventScroll: true });
+    }
+  });
 }
 
 function resetTaskForm() {
@@ -1552,9 +1840,12 @@ function handleTaskSubmit(event) {
       return;
     }
     Object.assign(task, taskData, { completed: taskCompletedToggle.checked });
-    closeDialog(taskDialog);
-    render();
-    showToast('Perubahan tugas disimpan.', 'success');
+    saveTasks();
+    invalidatePages();
+    closeDialog(taskDialog, null, () => {
+      syncActivePage();
+      showToast('Perubahan tugas disimpan.', 'success');
+    });
     return;
   }
 
@@ -1564,7 +1855,8 @@ function handleTaskSubmit(event) {
     completed: false,
     createdAt: new Date().toISOString()
   });
-  closeDialog(taskDialog);
+  saveTasks();
+  invalidatePages();
   activeFilter = 'all';
   searchQuery = '';
   selectedSubject = '';
@@ -1572,8 +1864,10 @@ function handleTaskSubmit(event) {
   clearTaskSearchBtn.hidden = true;
   updateSubjectFilterUI();
   updateFilterButtons();
-  render();
-  showToast('Tugas ditambahkan.', 'success');
+  closeDialog(taskDialog, null, () => {
+    syncActivePage();
+    showToast('Tugas ditambahkan.', 'success');
+  });
 }
 
 function findTaskById(taskId) {
@@ -1977,7 +2271,7 @@ function renderCalendar() {
     button.className = 'calendar-day';
     button.dataset.calendarDate = dateString;
     button.setAttribute('aria-pressed', String(dateString === selectedCalendarDate));
-    button.setAttribute('aria-label', `${fullDateFormatter.format(date)}${dayTasks?.length ? `, ${dayTasks.length} tugas` : ''}`);
+    button.setAttribute('aria-label', `${getCachedDateAriaLabel(dateString, date)}${dayTasks?.length ? `, ${dayTasks.length} tugas` : ''}`);
     if (dateString === today) button.classList.add('is-today');
     if (dateString === selectedCalendarDate) button.classList.add('is-selected');
     const number = document.createElement('span');
@@ -2199,6 +2493,319 @@ function showToast(message, variant = 'success') {
 
 function triggerHaptic(duration) {
   if (typeof navigator.vibrate === 'function') navigator.vibrate(duration);
+}
+
+/* Pull-to-Refresh Controller (Android Touch & Desktop Mouse) */
+function getPageScrollTop() {
+  return Math.max(window.scrollY || 0, document.documentElement.scrollTop || 0, document.body.scrollTop || 0);
+}
+
+function hasOpenDialog() {
+  return allDialogs.some((dialog) => dialog && dialog.open);
+}
+
+function hasScrolledAncestor(target) {
+  let node = target instanceof Element ? target : null;
+  while (node && node !== document.body && node !== document.documentElement) {
+    if (node.scrollTop > 0) return true;
+    node = node.parentElement;
+  }
+  return false;
+}
+
+function isBlockedPullTarget(target, source) {
+  if (!(target instanceof Element)) return true;
+  const blockedSelector = source === 'mouse'
+    ? 'input, textarea, select, button, a, label, [contenteditable="true"], dialog, .bottom-nav, .ui-popover, .toast-region, .filter-chips, .time-wheel-col'
+    : 'input, textarea, select, [contenteditable="true"], dialog, .bottom-nav, .ui-popover, .toast-region, .filter-chips, .time-wheel-col';
+  return Boolean(target.closest(blockedSelector));
+}
+
+function canStartPullToRefresh(target, source) {
+  if (ptrState.isRefreshing) return false;
+  if (document.body.classList.contains('is-booting')) return false;
+  if (hasOpenDialog()) return false;
+  if (activePopover && !activePopover.hidden) return false;
+  if (getPageScrollTop() > 0) return false;
+  if (isBlockedPullTarget(target, source)) return false;
+  if (hasScrolledAncestor(target)) return false;
+  if (source === 'mouse' && window.getSelection && window.getSelection().toString().trim()) return false;
+  return true;
+}
+
+function applyPtrVisuals(distance, { settling = false } = {}) {
+  const clamped = Math.max(0, Math.min(PTR_MAX_PULL, distance));
+  const progress = Math.min(1, clamped / PTR_TRIGGER_DISTANCE);
+  const pillY = clamped > 0 ? clamped - 44 : -48;
+  const pillOpacity = clamped > 0 ? Math.min(1, progress * 1.35) : 0;
+  const pillScale = 0.92 + 0.08 * progress;
+  const contentY = Math.round(clamped * 0.72 * 10) / 10;
+
+  ptrIndicator.classList.toggle('is-settling', settling);
+  appShell.classList.toggle('is-ptr-settling', settling);
+
+  if (clamped > 0 || ptrState.isRefreshing) {
+    ptrIndicator.classList.add('is-active');
+    appShell.classList.add('is-ptr-active');
+    ptrIndicator.setAttribute('aria-hidden', 'false');
+  }
+
+  ptrIndicator.style.opacity = String(Math.round(pillOpacity * 1000) / 1000);
+  ptrIndicator.style.transform = `translate3d(0, ${Math.round(pillY * 10) / 10}px, 0) scale(${Math.round(pillScale * 1000) / 1000})`;
+  appShell.style.transform = contentY > 0 ? `translate3d(0, ${contentY}px, 0)` : 'translate3d(0, 0, 0)';
+
+  if (!ptrState.isRefreshing) {
+    const ready = clamped >= PTR_TRIGGER_DISTANCE;
+    if (ready !== ptrState.isReady) {
+      ptrState.isReady = ready;
+      ptrIndicator.classList.toggle('is-ready', ready);
+      ptrLabel.textContent = ready ? 'Lepaskan untuk memperbarui' : 'Tarik untuk memuat ulang';
+      if (ready) triggerHaptic(6);
+    }
+  }
+}
+
+function schedulePtrVisualUpdate() {
+  if (ptrState.rafId) return;
+  ptrState.rafId = window.requestAnimationFrame(() => {
+    ptrState.rafId = 0;
+    if (!ptrState.isPulling || ptrState.isRefreshing) return;
+    applyPtrVisuals(ptrState.pullDistance, { settling: false });
+  });
+}
+
+function clearPtrStyles() {
+  if (ptrState.rafId) {
+    window.cancelAnimationFrame(ptrState.rafId);
+    ptrState.rafId = 0;
+  }
+  if (ptrState.settleTimer) {
+    window.clearTimeout(ptrState.settleTimer);
+    ptrState.settleTimer = 0;
+  }
+  ptrState.pullDistance = 0;
+  ptrState.isReady = false;
+  ptrIndicator.classList.remove('is-active', 'is-settling', 'is-ready', 'is-refreshing', 'is-done');
+  ptrIndicator.setAttribute('aria-hidden', 'true');
+  ptrIndicator.style.opacity = '';
+  ptrIndicator.style.transform = '';
+  ptrLabel.textContent = 'Tarik untuk memuat ulang';
+  appShell.classList.remove('is-ptr-active', 'is-ptr-settling');
+  appShell.style.transform = '';
+}
+
+function collapsePtrIndicator(onComplete = null) {
+  if (ptrState.settleTimer) {
+    window.clearTimeout(ptrState.settleTimer);
+    ptrState.settleTimer = 0;
+  }
+  applyPtrVisuals(0, { settling: true });
+  const duration = prefersReducedMotion() ? 0 : 255;
+  ptrState.settleTimer = window.setTimeout(() => {
+    ptrState.settleTimer = 0;
+    clearPtrStyles();
+    if (onComplete) onComplete();
+  }, duration);
+}
+
+function executePullRefresh() {
+  if (ptrState.isRefreshing) return;
+  ptrState.isRefreshing = true;
+  ptrState.isReady = false;
+
+  ptrIndicator.classList.remove('is-ready', 'is-done');
+  ptrIndicator.classList.add('is-refreshing');
+  ptrLabel.textContent = 'Memperbarui data...';
+  applyPtrVisuals(PTR_HOLD_DISTANCE, { settling: true });
+  triggerHaptic(10);
+
+  const startedAt = performance.now();
+  let failed = false;
+
+  window.requestAnimationFrame(() => {
+    try {
+      refreshAppData();
+    } catch {
+      failed = true;
+    }
+
+    const elapsed = performance.now() - startedAt;
+    const minWait = prefersReducedMotion() ? 0 : Math.max(0, PTR_MIN_DURATION_MS - elapsed);
+
+    ptrState.settleTimer = window.setTimeout(() => {
+      ptrState.settleTimer = 0;
+      if (failed) {
+        collapsePtrIndicator(() => {
+          ptrState.isRefreshing = false;
+          showToast('Gagal memuat ulang data.', 'danger');
+        });
+        return;
+      }
+
+      ptrIndicator.classList.remove('is-refreshing');
+      ptrIndicator.classList.add('is-done');
+      ptrLabel.textContent = 'Data diperbarui';
+      triggerHaptic(6);
+
+      const doneHold = prefersReducedMotion() ? 0 : PTR_DONE_DISPLAY_MS;
+      ptrState.settleTimer = window.setTimeout(() => {
+        ptrState.settleTimer = 0;
+        collapsePtrIndicator(() => {
+          ptrState.isRefreshing = false;
+        });
+      }, doneHold);
+    }, minWait);
+  });
+}
+
+function resetPtrTracking() {
+  ptrState.tracking = false;
+  ptrState.isPulling = false;
+  ptrState.source = null;
+  document.body.classList.remove('is-ptr-dragging');
+}
+
+function finishPullGesture(cancelled = false) {
+  const wasPulling = ptrState.isPulling;
+  const distance = ptrState.pullDistance;
+  resetPtrTracking();
+
+  if (ptrState.rafId) {
+    window.cancelAnimationFrame(ptrState.rafId);
+    ptrState.rafId = 0;
+  }
+  if (!wasPulling || ptrState.isRefreshing) return;
+
+  if (!cancelled && distance >= PTR_TRIGGER_DISTANCE) {
+    executePullRefresh();
+  } else {
+    collapsePtrIndicator();
+  }
+}
+
+function bindPullToRefresh() {
+  if (!appShell || !ptrIndicator || !ptrLabel) return;
+
+  window.addEventListener('touchstart', (event) => {
+    ptrState.lastTouchTime = Date.now();
+    if (event.touches.length !== 1) {
+      if (ptrState.isPulling) finishPullGesture(true);
+      else resetPtrTracking();
+      return;
+    }
+    if (!canStartPullToRefresh(event.target, 'touch')) return;
+    const touch = event.touches[0];
+    ptrState.tracking = true;
+    ptrState.isPulling = false;
+    ptrState.source = 'touch';
+    ptrState.startX = touch.clientX;
+    ptrState.startY = touch.clientY;
+    ptrState.pullDistance = 0;
+  }, { passive: true });
+
+  window.addEventListener('touchmove', (event) => {
+    if (!ptrState.tracking || ptrState.source !== 'touch' || ptrState.isRefreshing) return;
+    if (event.touches.length !== 1) {
+      finishPullGesture(true);
+      return;
+    }
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - ptrState.startX;
+    const deltaY = touch.clientY - ptrState.startY;
+
+    if (!ptrState.isPulling) {
+      if (getPageScrollTop() > 0 || deltaY < 0) {
+        resetPtrTracking();
+        return;
+      }
+      if (Math.abs(deltaX) > PTR_ACTIVATION_SLOP && Math.abs(deltaX) >= deltaY) {
+        resetPtrTracking();
+        return;
+      }
+      if (deltaY > PTR_ACTIVATION_SLOP && deltaY > Math.abs(deltaX) * 1.4) {
+        ptrState.isPulling = true;
+        touchStart = null;
+        if (ptrState.settleTimer) {
+          window.clearTimeout(ptrState.settleTimer);
+          ptrState.settleTimer = 0;
+        }
+      } else {
+        return;
+      }
+    }
+
+    if (event.cancelable) event.preventDefault();
+    const effectiveDelta = Math.max(0, deltaY - PTR_ACTIVATION_SLOP);
+    ptrState.pullDistance = effectiveDelta > 0 ? PTR_MAX_PULL * (1 - Math.exp(-effectiveDelta / 150)) : 0;
+    schedulePtrVisualUpdate();
+  }, { passive: false });
+
+  window.addEventListener('touchend', () => {
+    if (ptrState.source !== 'touch') return;
+    finishPullGesture(false);
+  }, { passive: true });
+
+  window.addEventListener('touchcancel', () => {
+    if (ptrState.source !== 'touch') return;
+    finishPullGesture(true);
+  }, { passive: true });
+
+  window.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return;
+    if (Date.now() - ptrState.lastTouchTime < 600) return;
+    if (!canStartPullToRefresh(event.target, 'mouse')) return;
+    ptrState.tracking = true;
+    ptrState.isPulling = false;
+    ptrState.source = 'mouse';
+    ptrState.startX = event.clientX;
+    ptrState.startY = event.clientY;
+    ptrState.pullDistance = 0;
+  });
+
+  window.addEventListener('mousemove', (event) => {
+    if (!ptrState.tracking || ptrState.source !== 'mouse' || ptrState.isRefreshing) return;
+    if ((event.buttons & 1) === 0) {
+      finishPullGesture(true);
+      return;
+    }
+    const deltaX = event.clientX - ptrState.startX;
+    const deltaY = event.clientY - ptrState.startY;
+
+    if (!ptrState.isPulling) {
+      if (getPageScrollTop() > 0 || deltaY < 0) {
+        resetPtrTracking();
+        return;
+      }
+      if (Math.abs(deltaX) > PTR_ACTIVATION_SLOP && Math.abs(deltaX) >= deltaY) {
+        resetPtrTracking();
+        return;
+      }
+      if (deltaY > PTR_ACTIVATION_SLOP && deltaY > Math.abs(deltaX) * 1.5) {
+        ptrState.isPulling = true;
+        document.body.classList.add('is-ptr-dragging');
+        if (ptrState.settleTimer) {
+          window.clearTimeout(ptrState.settleTimer);
+          ptrState.settleTimer = 0;
+        }
+      } else {
+        return;
+      }
+    }
+
+    event.preventDefault();
+    const effectiveDelta = Math.max(0, deltaY - PTR_ACTIVATION_SLOP);
+    ptrState.pullDistance = effectiveDelta > 0 ? PTR_MAX_PULL * (1 - Math.exp(-effectiveDelta / 150)) : 0;
+    schedulePtrVisualUpdate();
+  });
+
+  window.addEventListener('mouseup', () => {
+    if (ptrState.source !== 'mouse') return;
+    finishPullGesture(false);
+  });
+
+  window.addEventListener('blur', () => {
+    if (ptrState.tracking || ptrState.isPulling) finishPullGesture(true);
+  });
 }
 
 initialize();

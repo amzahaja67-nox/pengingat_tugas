@@ -2,7 +2,7 @@
   color-scheme: light;
   --bg: #f7f9fc;
   --surface: #ffffff;
-  --surface-elevated: rgba(255, 255, 255, 0.88);
+  --surface-elevated: rgba(255, 255, 255, 0.96);
   --surface-soft: #f1f5f9;
   --surface-hover: #e8eef5;
   --primary: #2563eb;
@@ -17,7 +17,7 @@
   --muted: #64748b;
   --line: rgba(15, 23, 42, 0.09);
   --line-strong: rgba(15, 23, 42, 0.16);
-  --backdrop: rgba(15, 23, 42, 0.34);
+  --backdrop: rgba(15, 23, 42, 0.42);
   --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.035);
   --shadow: 0 10px 30px rgba(15, 23, 42, 0.055);
   --shadow-raised: 0 24px 64px rgba(15, 23, 42, 0.22);
@@ -50,9 +50,11 @@
 html {
   width: 100%;
   scroll-behavior: smooth;
+  scrollbar-gutter: stable;
+  overscroll-behavior-y: contain;
 }
 
-html:has(dialog[open]) {
+html.has-open-dialog {
   overflow: hidden;
 }
 
@@ -67,15 +69,22 @@ body {
   font: clamp(0.875rem, 0.84rem + 0.15vw, 0.9375rem)/1.5 Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   letter-spacing: -0.01em;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body.is-ptr-dragging {
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grabbing;
 }
 
 body[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0b1120;
   --surface: #111827;
-  --surface-elevated: rgba(17, 24, 39, 0.88);
+  --surface-elevated: rgba(17, 24, 39, 0.96);
   --surface-soft: #1e293b;
   --surface-hover: #273549;
   --primary: #60a5fa;
@@ -90,7 +99,7 @@ body[data-theme="dark"] {
   --muted: #94a3b8;
   --line: rgba(148, 163, 184, 0.14);
   --line-strong: rgba(148, 163, 184, 0.24);
-  --backdrop: rgba(2, 6, 23, 0.64);
+  --backdrop: rgba(2, 6, 23, 0.72);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.22);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.24);
   --shadow-raised: 0 24px 64px rgba(0, 0, 0, 0.56);
@@ -151,6 +160,141 @@ svg {
 .app-shell {
   width: min(100%, 960px);
   margin: 0 auto;
+}
+
+.app-shell.is-ptr-active {
+  will-change: transform;
+}
+
+.app-shell.is-ptr-settling {
+  transition: transform 250ms var(--ease);
+}
+
+/* Pull-to-Refresh Indicator */
+.ptr-indicator {
+  position: fixed;
+  z-index: 25;
+  top: calc(10px + env(safe-area-inset-top));
+  right: 16px;
+  left: 16px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, -48px, 0) scale(0.92);
+  contain: layout style;
+}
+
+.ptr-indicator.is-active {
+  will-change: transform, opacity;
+}
+
+.ptr-indicator.is-settling {
+  transition: transform 250ms var(--ease), opacity 200ms ease;
+}
+
+.ptr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.ptr-icon {
+  position: relative;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-soft);
+  color: var(--muted);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ptr-icon svg {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+}
+
+.ptr-arrow {
+  opacity: 1;
+  transform: rotate(0deg);
+  transition: transform 180ms var(--ease), opacity 140ms ease;
+}
+
+.ptr-spinner,
+.ptr-check {
+  opacity: 0;
+  transform: scale(0.65);
+  transition: opacity 140ms ease, transform 180ms var(--ease);
+}
+
+.ptr-spinner-track {
+  opacity: 0.22;
+}
+
+.ptr-indicator.is-ready .ptr-icon,
+.ptr-indicator.is-refreshing .ptr-icon {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.ptr-indicator.is-ready .ptr-pill,
+.ptr-indicator.is-refreshing .ptr-pill {
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--line));
+}
+
+.ptr-indicator.is-ready .ptr-arrow {
+  transform: rotate(180deg);
+}
+
+.ptr-indicator.is-refreshing .ptr-arrow,
+.ptr-indicator.is-done .ptr-arrow {
+  opacity: 0;
+  transform: scale(0.65);
+}
+
+.ptr-indicator.is-refreshing .ptr-spinner {
+  opacity: 1;
+  transform: scale(1);
+  animation: ptr-spin 700ms linear infinite;
+}
+
+.ptr-indicator.is-done .ptr-icon {
+  background: color-mix(in srgb, var(--success) 15%, transparent);
+  color: var(--success);
+}
+
+.ptr-indicator.is-done .ptr-pill {
+  border-color: color-mix(in srgb, var(--success) 28%, var(--line));
+}
+
+.ptr-indicator.is-done .ptr-spinner {
+  opacity: 0;
+  transform: scale(0.65);
+  animation: none;
+}
+
+.ptr-indicator.is-done .ptr-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ptr-label {
+  white-space: nowrap;
 }
 
 .topbar {
@@ -1745,8 +1889,6 @@ h3 {
   border-radius: 22px;
   background: var(--surface-elevated);
   box-shadow: 0 12px 34px rgba(15, 23, 42, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
 }
 
 body[data-theme="dark"] .bottom-nav {
@@ -1830,14 +1972,19 @@ dialog {
 .ui-sheet-dialog::backdrop,
 .confirm-dialog::backdrop {
   background: var(--backdrop);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  animation: backdrop-in 180ms ease both;
+  opacity: 0;
+  transition: opacity 170ms ease;
+}
+
+.ui-sheet-dialog.is-open::backdrop,
+.confirm-dialog.is-open::backdrop {
+  opacity: 1;
 }
 
 .ui-sheet-dialog.is-closing::backdrop,
 .confirm-dialog.is-closing::backdrop {
-  animation: backdrop-out 145ms ease both;
+  opacity: 0;
+  transition-duration: 135ms;
 }
 
 .ui-sheet-surface {
@@ -1853,11 +2000,25 @@ dialog {
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
-  animation: modal-in 210ms var(--spring) both;
+  contain: layout style;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.97);
+  transition: transform 200ms var(--ease), opacity 170ms ease;
+}
+
+.ui-sheet-dialog[open] .ui-sheet-surface {
+  will-change: transform, opacity;
+}
+
+.ui-sheet-dialog.is-open .ui-sheet-surface {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .ui-sheet-dialog.is-closing .ui-sheet-surface {
-  animation: modal-out 140ms var(--ease) both;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.975);
+  transition-duration: 135ms;
 }
 
 .sheet-handle {
@@ -2328,6 +2489,28 @@ dialog {
   border-radius: 18px;
   background: var(--surface-soft);
   overflow: hidden;
+  contain: layout style paint;
+}
+
+.time-wheel-frame::before,
+.time-wheel-frame::after {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 58px;
+  pointer-events: none;
+  content: "";
+}
+
+.time-wheel-frame::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--surface-soft) 14%, transparent 100%);
+}
+
+.time-wheel-frame::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--surface-soft) 14%, transparent 100%);
 }
 
 .time-wheel-highlight {
@@ -2353,8 +2536,7 @@ dialog {
   scroll-snap-type: y mandatory;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 72%, transparent 100%);
+  contain: layout style;
 }
 
 .time-wheel-col::-webkit-scrollbar {
@@ -2371,21 +2553,24 @@ dialog {
   background: transparent;
   color: var(--muted);
   font-size: 18px;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
+  opacity: 0.72;
   scroll-snap-align: center;
   cursor: pointer;
-  transition: color 160ms ease, transform 180ms var(--spring), font-weight 160ms ease;
+  transform: scale(0.95);
+  transition: color 140ms ease, opacity 140ms ease, transform 150ms var(--ease);
 }
 
 .time-wheel-item:hover {
   color: var(--text);
+  opacity: 1;
 }
 
 .time-wheel-item.is-selected {
   color: var(--primary);
-  font-size: 20px;
-  font-weight: 700;
+  opacity: 1;
+  transform: scale(1.12);
 }
 
 .time-wheel-divider {
@@ -2411,11 +2596,25 @@ dialog {
   color: var(--text);
   text-align: center;
   box-shadow: var(--shadow-raised);
-  animation: modal-in 200ms var(--spring) both;
+  contain: layout style;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.965);
+  transition: transform 190ms var(--ease), opacity 160ms ease;
+}
+
+.confirm-dialog[open] .confirm-content {
+  will-change: transform, opacity;
+}
+
+.confirm-dialog.is-open .confirm-content {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .confirm-dialog.is-closing .confirm-content {
-  animation: modal-out 140ms var(--ease) both;
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.975);
+  transition-duration: 135ms;
 }
 
 .confirm-icon {
@@ -2625,10 +2824,8 @@ dialog {
   border-radius: 16px;
   background: var(--surface-elevated);
   box-shadow: var(--shadow-popover);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   transform-origin: top right;
-  animation: popover-in 150ms var(--spring) both;
+  animation: popover-in 150ms var(--ease) both;
 }
 
 .ui-popover.is-closing {
@@ -2740,12 +2937,10 @@ dialog {
   background: var(--surface-elevated);
   color: var(--text);
   box-shadow: var(--shadow-popover);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   font-size: 13px;
   font-weight: 500;
   pointer-events: auto;
-  animation: toast-in 210ms var(--spring) both;
+  animation: toast-in 200ms var(--ease) both;
 }
 
 .toast-icon {
@@ -2787,6 +2982,10 @@ dialog {
   to { transform: translateX(100%); }
 }
 
+@keyframes ptr-spin {
+  to { transform: rotate(360deg); }
+}
+
 @keyframes page-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
@@ -2795,36 +2994,6 @@ dialog {
 @keyframes task-enter {
   from { opacity: 0; transform: translateY(8px) scale(0.99); }
   to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes modal-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes modal-out {
-  from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(10px) scale(0.97); }
-}
-
-@keyframes sheet-up {
-  from { opacity: 0.75; transform: translateY(100%); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes sheet-down {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0.75; transform: translateY(100%); }
-}
-
-@keyframes backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes backdrop-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 @keyframes popover-in {
@@ -3105,11 +3274,20 @@ body.is-theme-switching .toast {
     border-bottom: 0;
     border-left: 0;
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-    animation: sheet-up 240ms var(--ease) both;
+    opacity: 1;
+    transform: translate3d(0, 100%, 0);
+    transition: transform 220ms var(--ease);
+  }
+
+  .ui-sheet-dialog.is-open .ui-sheet-surface {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 
   .ui-sheet-dialog.is-closing .ui-sheet-surface {
-    animation: sheet-down 160ms var(--ease) both;
+    opacity: 1;
+    transform: translate3d(0, 100%, 0);
+    transition-duration: 155ms;
   }
 
   .sheet-handle {
@@ -3149,9 +3327,7 @@ body.is-theme-switching .toast {
     bottom: 0;
     margin: 18px -18px 0;
     padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
-    background: var(--surface-elevated);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    background: var(--surface);
   }
 }
 
@@ -3313,7 +3489,8 @@ body.is-theme-switching .toast {
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
+  *::after,
+  dialog::backdrop {
     scroll-behavior: auto !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
