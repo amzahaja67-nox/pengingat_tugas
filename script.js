@@ -6448,6 +6448,22 @@ function bindSemesterEvents() {
   };
   activeSemesterSummary?.addEventListener('click', handleSemesterActionClick);
   settingsSemesterList?.addEventListener('click', handleSemesterActionClick);
+
+  const settingsCategoryNav = document.getElementById('settingsCategoryNav');
+  settingsCategoryNav?.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-settings-jump]');
+    if (!btn) return;
+    const targetId = btn.dataset.settingsJump;
+    const targetEl = targetId ? document.getElementById(targetId) : null;
+    settingsCategoryNav.querySelectorAll('[data-settings-jump]').forEach((item) => {
+      const active = item === btn;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-current', active ? 'true' : 'false');
+    });
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    }
+  });
 }
 
 initialize();
