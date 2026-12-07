@@ -64,7 +64,7 @@
 }
 
 .progress-track {
-  height: 7px;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--surface-soft);
@@ -75,8 +75,8 @@
   width: 0;
   height: 100%;
   border-radius: inherit;
-  background: var(--primary);
-  transition: width 450ms var(--ease);
+  background: var(--accent);
+  transition: width 450ms ease;
 }
 
 .home-grid {
@@ -103,7 +103,7 @@
 .home-schedule-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 10px;
+  gap: 14px;
 }
 
 .home-schedule-item {
@@ -111,23 +111,24 @@
   min-width: 0;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 15px;
-  border: 1px solid var(--line);
-  border-left: 3.5px solid var(--subject-color, var(--primary));
-  border-radius: 16px;
-  background: var(--surface-soft);
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--subject-color, var(--primary));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary-soft) 52%, var(--surface));
   color: var(--text);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease, transform 180ms var(--spring), box-shadow 160ms ease;
+  transition: var(--transition-ui);
 }
 
 .home-schedule-item:hover {
-  border-color: color-mix(in srgb, var(--subject-color, var(--primary)) 34%, var(--line));
+  transform: translateY(-1.5px);
+  border-color: color-mix(in srgb, var(--subject-color, var(--primary)) 34%, var(--border));
   border-left-color: var(--subject-color, var(--primary));
-  background: color-mix(in srgb, var(--surface-soft) 50%, var(--surface));
-  box-shadow: var(--shadow-sm);
+  background: color-mix(in srgb, var(--primary-soft) 72%, var(--surface));
+  box-shadow: var(--shadow);
 }
 
 .home-schedule-item:active {
@@ -233,11 +234,11 @@
 
 .nearest-section {
   align-self: start;
-  padding: 18px;
-  border: 1px solid var(--line);
+  padding: 20px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
 }
 
 .nearest-section h2 {

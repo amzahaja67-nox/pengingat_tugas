@@ -325,16 +325,16 @@
 }
 
 .schedule-day-dot {
-  width: 4.5px;
-  height: 4.5px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--primary);
-  opacity: 0.72;
+  background: var(--accent);
+  opacity: 0.9;
 }
 
 .schedule-day-btn.is-today {
-  border-color: color-mix(in srgb, var(--primary) 26%, transparent);
-  background: color-mix(in srgb, var(--primary-soft) 52%, transparent);
+  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+  background: var(--primary-soft);
 }
 
 .schedule-day-btn.is-today .schedule-day-name,
@@ -344,9 +344,9 @@
 
 .schedule-day-btn.is-selected {
   border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-ink);
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 25%, transparent);
+  background: var(--primary-gradient);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
 }
 
 .schedule-day-btn.is-selected .schedule-day-name,
@@ -361,7 +361,7 @@
 
 .schedule-list {
   display: grid;
-  gap: 11px;
+  gap: 14px;
 }
 
 .schedule-card {
@@ -370,16 +370,17 @@
   grid-template-columns: 98px minmax(0, 1fr);
   gap: 14px;
   padding: 15px 16px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  transition: border-color 160ms ease, box-shadow 160ms ease, transform 180ms var(--ease);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface));
+  box-shadow: var(--shadow);
+  transition: var(--transition-ui);
 }
 
 .schedule-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 26%, var(--line));
-  box-shadow: var(--shadow);
+  transform: translateY(-1.5px);
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  box-shadow: var(--shadow-hover);
 }
 
 .schedule-card.is-next-session {
@@ -550,19 +551,19 @@
 .schedule-week-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px;
 }
 
 .schedule-day-col {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow);
 }
 
 .schedule-day-col.is-today {
@@ -623,7 +624,7 @@
 
 .schedule-col-items {
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .schedule-mini-card {
@@ -632,19 +633,20 @@
   flex-direction: column;
   gap: 5px;
   padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-left: 3px solid var(--line-strong);
-  border-radius: 13px;
-  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--primary);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--primary-soft) 52%, var(--surface));
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  transition: border-color 160ms ease, background-color 160ms ease, transform 180ms var(--spring);
+  transition: var(--transition-ui);
 }
 
 .schedule-mini-card:hover {
-  background: var(--surface-hover);
-  border-color: color-mix(in srgb, var(--primary) 26%, var(--line));
+  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--primary-soft) 78%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
 }
 
 .schedule-mini-card:active {

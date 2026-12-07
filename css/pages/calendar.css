@@ -55,14 +55,14 @@
   justify-content: center;
   gap: 3px;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 180ms var(--spring);
+  transition: var(--transition-ui);
 }
 
 .calendar-day:hover {
@@ -70,21 +70,22 @@
 }
 
 .calendar-day.is-today {
+  border-color: color-mix(in srgb, var(--primary) 42%, transparent);
   color: var(--primary);
   font-weight: 700;
-  background: color-mix(in srgb, var(--primary-soft) 50%, transparent);
+  background: var(--primary-soft);
 }
 
 .calendar-day.is-selected {
   border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-ink);
+  background: var(--primary-gradient);
+  color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--primary) 26%, transparent);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
 }
 
 .calendar-day.is-selected .calendar-dot {
-  background: var(--primary-ink);
+  background: #ffffff;
 }
 
 .calendar-day.is-outside {
@@ -92,10 +93,10 @@
 }
 
 .calendar-dot {
-  width: 4px;
-  height: 4px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--accent);
 }
 
 .calendar-day-section {

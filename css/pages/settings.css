@@ -1288,15 +1288,15 @@
   max-width: none;
   width: 100%;
   padding: 20px 22px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px rgba(15, 23, 42, 0.018);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  box-shadow: var(--shadow);
+  transition: var(--transition-ui);
 }
 
 body[data-theme="dark"] #page-settings .settings-section {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
+  box-shadow: var(--shadow);
 }
 
 #page-settings .settings-card-header {
@@ -1372,15 +1372,16 @@ body[data-theme="dark"] #page-settings .settings-section {
 /* Refined SaaS Buttons inside Settings */
 #page-settings .primary-button.compact-button {
   min-height: 36px;
-  padding: 0 13px;
-  border-radius: 10px;
+  padding: 0 14px;
+  border-radius: var(--radius-control);
   font-size: 12.5px;
   font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--primary) 22%, transparent);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
 }
 
 #page-settings .primary-button.compact-button:hover {
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--primary) 26%, transparent);
+  transform: translateY(-1.5px);
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.32);
 }
 
 #page-settings .primary-button.compact-button svg,
@@ -1392,8 +1393,8 @@ body[data-theme="dark"] #page-settings .settings-section {
 #page-settings .secondary-button.compact-button {
   min-height: 34px;
   padding: 0 12px;
-  border-color: var(--line-strong);
-  border-radius: 10px;
+  border-color: var(--border);
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text-secondary);
   font-size: 12px;
@@ -1639,7 +1640,7 @@ body[data-theme="dark"] #page-settings .reminder-lead-btn.is-active {
 }
 
 #page-settings .semester-manage-list {
-  gap: 8px;
+  gap: 12px;
 }
 
 #page-settings .semester-manage-item {
@@ -1853,16 +1854,16 @@ body[data-theme="dark"] #page-settings .reminder-lead-btn.is-active {
 #page-settings .settings-subject-search {
   min-height: 40px;
   margin-bottom: 14px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
   background: var(--surface-soft);
-  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+  transition: var(--transition-ui);
 }
 
 #page-settings .settings-subject-search:focus-within {
-  border-color: color-mix(in srgb, var(--primary) 55%, var(--line));
+  border-color: var(--primary);
   background: var(--surface);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 13%, transparent);
+  box-shadow: var(--ring-primary);
 }
 
 #page-settings .schedule-manage-filters {
@@ -1872,7 +1873,7 @@ body[data-theme="dark"] #page-settings .reminder-lead-btn.is-active {
 /* Subject & Schedule List Rows (Inset Delicate Color Bar) */
 #page-settings .subject-manage-list,
 #page-settings .schedule-manage-list {
-  gap: 8px;
+  gap: 12px;
 }
 
 #page-settings .subject-manage-item,

@@ -1,13 +1,13 @@
 /* Task List & Cards */
 .task-list {
   display: grid;
-  gap: 10px;
+  gap: 14px;
 }
 
 .task-group {
   display: grid;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 .group-heading {
@@ -40,7 +40,7 @@
 .task-swipe {
   position: relative;
   overflow: hidden;
-  border-radius: 17px;
+  border-radius: var(--radius-card);
   background: var(--surface-soft);
   content-visibility: auto;
   contain-intrinsic-size: auto 84px;
@@ -100,23 +100,34 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 13px 15px;
-  border: 1px solid var(--line);
-  border-radius: 17px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid color-mix(in srgb, var(--primary) 26%, var(--border));
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
-  transition: transform 220ms var(--ease), background-color 160ms ease, border-color 160ms ease;
+  box-shadow: var(--shadow);
+  transition: var(--transition-ui);
   touch-action: pan-y;
   user-select: none;
 }
 
 .task-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 26%, var(--line));
-  box-shadow: var(--shadow);
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+  box-shadow: var(--shadow-hover);
+}
+
+.task-card:not(.is-completed):has(.task-deadline.is-overdue) {
+  border-left-color: var(--danger);
+}
+
+.task-card:not(.is-completed):has(.task-deadline.is-today) {
+  border-left-color: var(--warning);
 }
 
 .task-card.is-completed {
-  background: color-mix(in srgb, var(--surface) 74%, var(--surface-soft));
+  border-left-color: var(--success);
+  background: color-mix(in srgb, var(--surface) 78%, var(--surface-soft));
+  opacity: 0.74;
 }
 
 .task-card.is-context-open {
@@ -349,7 +360,7 @@
 }
 
 .compact-list {
-  gap: 8px;
+  gap: 12px;
 }
 
 .compact-list .task-card {
