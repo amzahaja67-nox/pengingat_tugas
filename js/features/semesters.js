@@ -482,6 +482,12 @@ const SETTINGS_SUBPAGE_META = {
     title: 'Manajemen Jadwal Perkuliahan',
     desc: 'Kelola jadwal kuliah mingguan atau sekali jalan, duplikasi slot, deteksi bentrok, dan jadwal sementara.',
     showScopeBar: true
+  },
+  backup: {
+    crumb: 'Cadangan & Data',
+    title: 'Cadangan & Pulihkan Data',
+    desc: 'Simpan cadangan seluruh data Anda atau pulihkan dengan aman saat berpindah perangkat.',
+    showScopeBar: false
   }
 };
 
@@ -512,6 +518,10 @@ function openSettingsSubpage(subpageId) {
     panel.hidden = panel.dataset.settingsPanel !== subpageId;
   });
 
+  if (subpageId === 'backup' && typeof renderBackupSummaryUI === 'function') {
+    renderBackupSummaryUI();
+  }
+
   shell.classList.remove('settings-subpage-enter');
   void shell.offsetWidth;
   shell.classList.add('settings-subpage-enter');
@@ -537,11 +547,11 @@ function closeSettingsSubpage({ animate = true } = {}) {
 }
 
 function bindSettingsSubpageNavigation() {
-  const menu = document.getElementById('settingsAcademicMenu');
+  const overview = document.getElementById('settingsOverview');
   const backBtn = document.getElementById('settingsBackBtn');
   const settingsNavTab = document.querySelector('.nav-item[data-route="settings"]');
 
-  menu?.addEventListener('click', (event) => {
+  overview?.addEventListener('click', (event) => {
     const item = event.target.closest('[data-settings-subpage]');
     if (!item) return;
     openSettingsSubpage(item.dataset.settingsSubpage);

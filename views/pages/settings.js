@@ -136,6 +136,83 @@ window.APP_VIEWS.settings = `
             </button>
           </div>
         </div>
+
+        <!-- Kategori 3: Data & Cadangan -->
+        <div class="settings-group" id="settingsGroupDataMenu">
+          <div class="settings-group-header">
+            <h2 class="settings-group-title">Data & Cadangan</h2>
+            <p class="settings-group-desc">Cadangkan seluruh data atau pindahkan ke perangkat baru dengan mudah.</p>
+          </div>
+
+          <div class="settings-menu-card" id="settingsDataMenu" role="navigation" aria-label="Menu data dan cadangan">
+            <button class="settings-menu-item" type="button" data-settings-subpage="backup">
+              <span class="settings-card-icon settings-menu-icon" aria-hidden="true"><i data-lucide="database-backup"></i></span>
+              <span class="settings-menu-copy">
+                <span class="settings-menu-title">Cadangan & Pulihkan Data</span>
+                <span class="settings-menu-desc" id="settingsMenuBackupDesc">Ekspor, salin, atau pulihkan data saat pindah perangkat</span>
+              </span>
+              <span class="settings-menu-trailing">
+                <span class="subject-count-pill" id="settingsMenuBackupBadge">Belum backup</span>
+                <i class="settings-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Kategori 4: Tentang Aplikasi -->
+        <div class="settings-group" id="settingsGroupAbout">
+          <div class="settings-group-header">
+            <h2 class="settings-group-title">Tentang Aplikasi</h2>
+          </div>
+
+          <section class="settings-section settings-about-card" aria-labelledby="aboutAppTitle">
+            <div class="about-brand-row">
+              <span class="about-app-icon" aria-hidden="true">
+                <img src="./Image/favicon.png" alt="" width="34" height="34" decoding="async">
+              </span>
+              <div class="about-brand-copy">
+                <div class="about-title-row">
+                  <h3 class="about-app-name" id="aboutAppTitle">Task<span class="brand-accent">ly</span></h3>
+                  <span class="about-version-pill">v2.0</span>
+                </div>
+                <p class="about-tagline">Kelola tugas kuliah, jadwal perkuliahan, dan arsip semester dengan lebih fokus.</p>
+              </div>
+            </div>
+
+            <div class="about-feature-tags" aria-label="Fitur utama">
+              <span class="about-feature-tag">Tugas & Deadline</span>
+              <span class="about-feature-tag">Jadwal Kuliah</span>
+              <span class="about-feature-tag">Pengingat Otomatis</span>
+              <span class="about-feature-tag">Multi-Semester</span>
+            </div>
+
+            <dl class="about-meta-list">
+              <div class="about-meta-row">
+                <dt><i data-lucide="hard-drive" aria-hidden="true"></i><span>Penyimpanan</span></dt>
+                <dd>Lokal di browser (tanpa akun)</dd>
+              </div>
+              <div class="about-meta-row">
+                <dt><i data-lucide="smartphone" aria-hidden="true"></i><span>Platform</span></dt>
+                <dd>Desktop & Android · Offline-ready</dd>
+              </div>
+              <div class="about-meta-row">
+                <dt><i data-lucide="sparkles" aria-hidden="true"></i><span>Teknologi</span></dt>
+                <dd>Web App (HTML, CSS & JS)</dd>
+              </div>
+              <div class="about-meta-row about-meta-row--dev">
+                <dt><i data-lucide="code-2" aria-hidden="true"></i><span>Pengembang</span></dt>
+                <dd class="about-social-links">
+                  <a class="about-social-link" href="https://github.com/amzahaja67-nox" target="_blank" rel="noopener noreferrer">
+                    <i data-lucide="github" aria-hidden="true"></i><span>amzahaja67-nox</span>
+                  </a>
+                  <a class="about-social-link" href="https://instagram.com/hamzahazka_" target="_blank" rel="noopener noreferrer">
+                    <i data-lucide="instagram" aria-hidden="true"></i><span>@hamzahazka_</span>
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -254,6 +331,116 @@ window.APP_VIEWS.settings = `
           </div>
           <div class="schedule-manage-list" id="settingsScheduleList" aria-live="polite"></div>
         </section>
+      </div>
+
+      <!-- Sub-Halaman 4: Cadangan & Pulihkan Data -->
+      <div class="settings-subpage-panel" data-settings-panel="backup" hidden>
+        <div class="settings-group-body">
+          <section class="settings-section" aria-labelledby="backupExportTitle">
+            <div class="settings-card-header">
+              <div class="settings-card-identity">
+                <span class="settings-card-icon" aria-hidden="true"><i data-lucide="download"></i></span>
+                <div class="settings-card-copy">
+                  <h3 class="settings-card-title" id="backupExportTitle">Cadangkan Data</h3>
+                  <p class="settings-card-desc">Simpan seluruh semester, mata kuliah, jadwal, tugas, tema, dan preferensi pengingat.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="backup-summary-strip">
+              <p class="backup-summary-counts" id="backupCurrentStats">0 semester · 0 mata kuliah · 0 jadwal · 0 tugas</p>
+              <p class="backup-last-saved" id="backupLastSavedText">Belum pernah dicadangkan di perangkat ini.</p>
+            </div>
+
+            <div class="backup-actions-row">
+              <button class="primary-button compact-button" id="backupDownloadBtn" type="button">
+                <i data-lucide="download"></i><span>Unduh File .json</span>
+              </button>
+              <button class="secondary-button compact-button" id="backupCopyBtn" type="button">
+                <i data-lucide="copy"></i><span>Salin Kode Backup</span>
+              </button>
+              <button class="secondary-button compact-button" id="backupShareBtn" type="button" hidden>
+                <i data-lucide="share-2"></i><span>Bagikan</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="backupImportTitle">
+            <div class="settings-card-header">
+              <div class="settings-card-identity">
+                <span class="settings-card-icon" aria-hidden="true"><i data-lucide="upload"></i></span>
+                <div class="settings-card-copy">
+                  <h3 class="settings-card-title" id="backupImportTitle">Pulihkan Data</h3>
+                  <p class="settings-card-desc">Impor file backup <code>.json</code> atau tempel kode backup dari perangkat sebelumnya.</p>
+                </div>
+              </div>
+            </div>
+
+            <input type="file" id="backupFileInput" accept=".json,application/json" hidden>
+            <button class="backup-file-drop" id="backupPickFileBtn" type="button">
+              <i data-lucide="file-up" aria-hidden="true"></i>
+              <span><strong>Pilih file backup (.json)</strong><small>Data akan diperiksa dan dipratinjau sebelum dipulihkan</small></span>
+            </button>
+
+            <div class="backup-divider" aria-hidden="true"><span>atau tempel kode backup</span></div>
+
+            <label class="sr-only" for="backupPasteInput">Tempel kode backup JSON</label>
+            <textarea class="form-control backup-paste-area" id="backupPasteInput" rows="3" placeholder="Tempel teks kode backup di sini..."></textarea>
+
+            <div class="backup-paste-actions">
+              <button class="secondary-button compact-button" id="backupPasteClipboardBtn" type="button" hidden>
+                <i data-lucide="clipboard-paste"></i><span>Tempel dari Clipboard</span>
+              </button>
+              <button class="secondary-button compact-button" id="backupPreviewPasteBtn" type="button">
+                <i data-lucide="eye"></i><span>Pratinjau Kode</span>
+              </button>
+            </div>
+
+            <div class="schedule-conflict-alert backup-error-alert" id="backupErrorAlert" role="alert" hidden>
+              <i data-lucide="alert-circle" aria-hidden="true"></i>
+              <div class="schedule-conflict-copy">
+                <strong>Backup tidak valid</strong>
+                <p id="backupErrorText"></p>
+              </div>
+            </div>
+
+            <div class="backup-preview-box" id="backupPreviewBox" hidden>
+              <div class="backup-preview-head">
+                <span class="backup-valid-badge"><i data-lucide="check-circle-2" aria-hidden="true"></i><span>Backup valid</span></span>
+                <span class="backup-preview-source" id="backupPreviewSource"></span>
+              </div>
+              <p class="backup-preview-stats" id="backupPreviewStats"></p>
+              <p class="backup-preview-date" id="backupPreviewDate"></p>
+
+              <fieldset class="backup-mode-fieldset">
+                <legend class="field-label">Mode pemulihan</legend>
+                <div class="backup-mode-options">
+                  <label class="backup-mode-option">
+                    <input type="radio" name="backupRestoreMode" value="replace" checked>
+                    <span class="backup-mode-copy">
+                      <strong>Ganti semua data</strong>
+                      <small>Cocok saat pindah ke HP baru (menimpa data saat ini)</small>
+                    </span>
+                  </label>
+                  <label class="backup-mode-option">
+                    <input type="radio" name="backupRestoreMode" value="merge">
+                    <span class="backup-mode-copy">
+                      <strong>Gabung data</strong>
+                      <small>Tambahkan data baru tanpa menghapus data yang sudah ada</small>
+                    </span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="backup-preview-actions">
+                <button class="secondary-button compact-button" id="backupCancelRestoreBtn" type="button">Batal</button>
+                <button class="primary-button compact-button" id="backupApplyRestoreBtn" type="button">
+                  <i data-lucide="rotate-ccw"></i><span>Pulihkan Sekarang</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   </div>

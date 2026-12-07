@@ -21,6 +21,7 @@ function initialize() {
   bindEvents();
   bindSemesterEvents();
   bindScheduleReminderEvents();
+  if (typeof bindBackupEvents === 'function') bindBackupEvents();
   bindPullToRefresh();
   initializeRoute();
   startScheduleReminderEngine();

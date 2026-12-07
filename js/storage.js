@@ -599,6 +599,7 @@ function renderPage(route) {
     renderSettingsSubjects();
     renderSettingsSchedules();
     updateReminderSettingsUI();
+    if (typeof renderBackupSummaryUI === 'function') renderBackupSummaryUI();
   }
   dirtyPages.delete(route);
 }
