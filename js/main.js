@@ -553,6 +553,9 @@ function renderRoute() {
   }
 
   currentRoute = route;
+  if (route !== 'settings' && typeof closeSettingsSubpage === 'function' && activeSettingsSubpage) {
+    closeSettingsSubpage({ animate: false });
+  }
   closeTaskActions();
   closePopover(activePopover, true);
 

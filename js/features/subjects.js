@@ -51,6 +51,8 @@ function renderSettingsSubjects(animateMode = null, targetName = null) {
   }
 
   settingsSubjectCount.textContent = `${scopedSubjects.length} mata kuliah`;
+  const menuSubjectBadge = document.getElementById('settingsMenuSubjectBadge');
+  if (menuSubjectBadge) menuSubjectBadge.textContent = `${scopedSubjects.length} mata kuliah`;
 
   if (!scopedSubjects.length) {
     settingsSubjectList.replaceChildren(

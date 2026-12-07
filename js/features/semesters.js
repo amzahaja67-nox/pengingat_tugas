@@ -31,6 +31,11 @@ function renderSettingsSemesters() {
   const activeSem = getActiveSemester();
   const activeStats = statsMap.get(activeSem.id) || { subjects: 0, schedules: 0, tasks: 0 };
 
+  const menuSemBadge = document.getElementById('settingsMenuSemesterBadge');
+  const menuSemDesc = document.getElementById('settingsMenuSemesterDesc');
+  if (menuSemBadge) menuSemBadge.textContent = `${semesters.length} semester`;
+  if (menuSemDesc) menuSemDesc.textContent = `${activeSem.name} · ${activeSem.term} ${activeSem.academicYear}`;
+
   const summaryCopy = document.createElement('div');
   summaryCopy.className = 'semester-active-copy';
   const summaryEyebrow = document.createElement('p');
@@ -169,15 +174,15 @@ function renderSemesterScopeBar() {
   semesterScopeChips.replaceChildren(frag);
 }
 
-function setViewingSemester(semesterId, scrollToScope = false) {
+function setViewingSemester(semesterId, openAcademicView = false) {
   if (!getSemesterById(semesterId)) return;
   viewingSemesterId = semesterId;
   renderSettingsSemesters();
   renderSemesterScopeBar();
   renderSettingsSubjects();
   renderSettingsSchedules();
-  if (scrollToScope && settingsSemesterScopeBar) {
-    settingsSemesterScopeBar.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  if (openAcademicView) {
+    openSettingsSubpage('subjects');
   }
 }
 
@@ -456,19 +461,111 @@ function bindSemesterEvents() {
   activeSemesterSummary?.addEventListener('click', handleSemesterActionClick);
   settingsSemesterList?.addEventListener('click', handleSemesterActionClick);
 
-  const settingsCategoryNav = document.getElementById('settingsCategoryNav');
-  settingsCategoryNav?.addEventListener('click', (event) => {
-    const btn = event.target.closest('[data-settings-jump]');
-    if (!btn) return;
-    const targetId = btn.dataset.settingsJump;
-    const targetEl = targetId ? document.getElementById(targetId) : null;
-    settingsCategoryNav.querySelectorAll('[data-settings-jump]').forEach((item) => {
-      const active = item === btn;
-      item.classList.toggle('is-active', active);
-      item.setAttribute('aria-current', active ? 'true' : 'false');
-    });
-    if (targetEl) {
-      targetEl.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+  bindSettingsSubpageNavigation();
+}
+
+const SETTINGS_SUBPAGE_META = {
+  semesters: {
+    crumb: 'Semester Akademik',
+    title: 'Manajemen Semester Akademik',
+    desc: 'Atur semester aktif, tahun akademik, buat semester baru, dan arsipkan periode sebelumnya dengan aman.',
+    showScopeBar: false
+  },
+  subjects: {
+    crumb: 'Mata Kuliah',
+    title: 'Manajemen Mata Kuliah',
+    desc: 'Kelola daftar mata kuliah, kode, dosen pengampu, dan warna identitas untuk tugas serta jadwal.',
+    showScopeBar: true
+  },
+  schedules: {
+    crumb: 'Jadwal Perkuliahan',
+    title: 'Manajemen Jadwal Perkuliahan',
+    desc: 'Kelola jadwal kuliah mingguan atau sekali jalan, duplikasi slot, deteksi bentrok, dan jadwal sementara.',
+    showScopeBar: true
+  }
+};
+
+let activeSettingsSubpage = null;
+
+function openSettingsSubpage(subpageId) {
+  const meta = SETTINGS_SUBPAGE_META[subpageId];
+  const overview = document.getElementById('settingsOverview');
+  const shell = document.getElementById('settingsSubpageShell');
+  if (!meta || !overview || !shell) return;
+
+  activeSettingsSubpage = subpageId;
+  overview.hidden = true;
+  shell.hidden = false;
+
+  const crumbEl = document.getElementById('settingsSubpageCrumb');
+  const titleEl = document.getElementById('settingsSubpageTitle');
+  const descEl = document.getElementById('settingsSubpageDesc');
+  if (crumbEl) crumbEl.textContent = meta.crumb;
+  if (titleEl) titleEl.textContent = meta.title;
+  if (descEl) descEl.textContent = meta.desc;
+
+  if (settingsSemesterScopeBar) {
+    settingsSemesterScopeBar.hidden = !meta.showScopeBar;
+  }
+
+  shell.querySelectorAll('[data-settings-panel]').forEach((panel) => {
+    panel.hidden = panel.dataset.settingsPanel !== subpageId;
+  });
+
+  shell.classList.remove('settings-subpage-enter');
+  void shell.offsetWidth;
+  shell.classList.add('settings-subpage-enter');
+
+  if (window.scrollY > 0) window.scrollTo(0, 0);
+}
+
+function closeSettingsSubpage({ animate = true } = {}) {
+  const overview = document.getElementById('settingsOverview');
+  const shell = document.getElementById('settingsSubpageShell');
+  if (!overview || !shell) return;
+
+  activeSettingsSubpage = null;
+  shell.hidden = true;
+  overview.hidden = false;
+
+  if (animate) {
+    overview.classList.remove('settings-subpage-enter');
+    void overview.offsetWidth;
+    overview.classList.add('settings-subpage-enter');
+  }
+  if (window.scrollY > 0) window.scrollTo(0, 0);
+}
+
+function bindSettingsSubpageNavigation() {
+  const menu = document.getElementById('settingsAcademicMenu');
+  const backBtn = document.getElementById('settingsBackBtn');
+  const settingsNavTab = document.querySelector('.nav-item[data-route="settings"]');
+
+  menu?.addEventListener('click', (event) => {
+    const item = event.target.closest('[data-settings-subpage]');
+    if (!item) return;
+    openSettingsSubpage(item.dataset.settingsSubpage);
+  });
+
+  backBtn?.addEventListener('click', () => {
+    closeSettingsSubpage();
+  });
+
+  settingsNavTab?.addEventListener('click', () => {
+    if (currentRoute === 'settings' && activeSettingsSubpage) {
+      closeSettingsSubpage();
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key === 'Escape' &&
+      currentRoute === 'settings' &&
+      activeSettingsSubpage &&
+      !hasOpenDialog() &&
+      !activePopover
+    ) {
+      closeSettingsSubpage();
     }
   });
 }

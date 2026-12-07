@@ -321,6 +321,8 @@ function renderSettingsSchedules(animateMode = null, targetId = null) {
   const scopeSemId = getEffectiveViewingSemesterId();
   const scopedSchedules = getSchedulesForSemester(scopeSemId);
   settingsScheduleCount.textContent = `${scopedSchedules.length} jadwal`;
+  const menuScheduleBadge = document.getElementById('settingsMenuScheduleBadge');
+  if (menuScheduleBadge) menuScheduleBadge.textContent = `${scopedSchedules.length} jadwal`;
 
   if (!scopedSchedules.length) {
     settingsScheduleList.replaceChildren(
