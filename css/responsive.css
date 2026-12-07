@@ -286,8 +286,9 @@ body.is-theme-switching .toast {
     width: calc(100% - 16px);
     min-height: 62px;
     bottom: calc(8px + env(safe-area-inset-bottom));
-    padding: 4px 4px;
-    border-radius: 20px;
+    gap: 2px;
+    padding: 5px 5px;
+    border-radius: 18px;
   }
 
   .schedule-reminder-region {
@@ -298,9 +299,10 @@ body.is-theme-switching .toast {
 
   .nav-item {
     min-height: 50px;
-    gap: 2px;
-    padding: 2px 2px;
-    font-size: clamp(0.58rem, 0.52rem + 0.2vw, 0.65rem);
+    gap: 3px;
+    padding: 5px 4px;
+    font-size: clamp(0.6rem, 2.4vw, 0.66rem);
+    letter-spacing: -0.015em;
   }
 
   .nav-item svg {
@@ -511,6 +513,16 @@ body.is-theme-switching .toast {
     width: min(calc(100vw - 24px), 400px);
     padding: 20px 18px 18px;
   }
+
+  .bottom-nav {
+    width: calc(100% - 12px);
+    gap: 0;
+    padding: 4px 4px;
+  }
+
+  .nav-item {
+    padding: 5px 3px;
+  }
 }
 
 /* Small Smartphone (320px - 360px) */
@@ -581,14 +593,15 @@ body.is-theme-switching .toast {
   }
 
   .bottom-nav {
-    width: calc(100% - 10px);
-    padding: 4px 2px;
+    width: calc(100% - 8px);
+    gap: 0;
+    padding: 4px 3px;
   }
 
   .nav-item {
-    padding: 2px 1px;
-    font-size: 9px;
-    letter-spacing: -0.025em;
+    padding: 5px 2px;
+    font-size: clamp(0.54rem, 2.45vw, 0.6rem);
+    letter-spacing: -0.03em;
   }
 
   .nav-item svg {
