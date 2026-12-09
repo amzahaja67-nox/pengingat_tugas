@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#f7f9fc">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Kelola tugas kuliah dengan lebih fokus.">
   <title>Pengingat Tugas</title>
   <link rel="icon" type="image/png" href="./Image/favicon.png">
@@ -45,13 +45,19 @@
     </div>
   </div>
 
-  <div class="app-shell" id="appShell">
-    <header class="topbar">
+  <header class="topbar">
+    <div class="topbar-inner">
       <a class="brand" href="#/home" aria-label="Taskly, beranda">
-        <span class="brand-mark"><img src="./Image/favicon.png" alt="" width="34" height="34" decoding="async"></span>
-        <span class="brand-wordmark">Task<span class="brand-accent">ly</span><span class="brand-dot" aria-hidden="true"></span></span>
+        <span class="brand-mark"><img src="./Image/favicon.png" alt="" width="32" height="32" decoding="async"></span>
+        <span class="brand-copy">
+          <span class="brand-wordmark">Task<span class="brand-accent">ly</span><span class="brand-dot" aria-hidden="true"></span></span>
+          <span class="brand-tagline">Kelola Tugas Kuliah</span>
+        </span>
       </a>
-    </header>
+    </div>
+  </header>
+
+  <div class="app-shell" id="appShell">
 
     <div class="app-skeleton" id="appSkeleton" aria-hidden="true">
       <div class="skeleton skeleton-heading"></div>
@@ -65,12 +71,13 @@
   </div>
 
   <nav class="bottom-nav" aria-label="Navigasi utama">
-    <a class="nav-item is-active" href="#/home" data-route="home" aria-current="page"><i data-lucide="house"></i><span>Beranda</span></a>
-    <a class="nav-item" href="#/tasks" data-route="tasks"><i data-lucide="list-checks"></i><span>Tugas</span></a>
-    <a class="nav-item" href="#/schedule" data-route="schedule"><i data-lucide="calendar-clock"></i><span>Jadwal</span></a>
-    <a class="nav-item" href="#/calendar" data-route="calendar"><i data-lucide="calendar-days"></i><span>Kalender</span></a>
-    <a class="nav-item" href="#/progress" data-route="progress"><i data-lucide="chart-no-axes-column-increasing"></i><span>Progress</span></a>
-    <a class="nav-item" href="#/settings" data-route="settings"><i data-lucide="settings-2"></i><span>Setelan</span></a>
+    <a class="nav-item is-active" href="#/home" data-route="home" aria-current="page" aria-label="Home"><i data-lucide="house"></i><span>Home</span></a>
+    <a class="nav-item" href="#/tasks" data-route="tasks" aria-label="Tugas"><i data-lucide="list-checks"></i><span>Tugas</span></a>
+    <div class="nav-center-slot">
+      <button class="nav-fab" type="button" data-open-task aria-label="Tambah tugas baru"><span class="nav-fab-ring" aria-hidden="true"></span><i data-lucide="plus"></i></button>
+    </div>
+    <a class="nav-item" href="#/schedule" data-route="schedule" aria-label="Jadwal"><i data-lucide="calendar-clock"></i><span>Jadwal</span></a>
+    <a class="nav-item" href="#/settings" data-route="settings" aria-label="Setelan"><i data-lucide="settings-2"></i><span>Setelan</span></a>
   </nav>
 
   <!-- Modal & Bottom Sheet dimuat dari views/modals/*.js -->
@@ -88,6 +95,8 @@
   <!-- View & Modal Templates (Compatible with file:// and HTTP servers) -->
   <script src="./views/pages/home.js" defer></script>
   <script src="./views/pages/tasks.js" defer></script>
+  <script src="./views/pages/archive.js" defer></script>
+  <script src="./views/pages/priority.js" defer></script>
   <script src="./views/pages/calendar.js" defer></script>
   <script src="./views/pages/schedule.js" defer></script>
   <script src="./views/pages/progress.js" defer></script>

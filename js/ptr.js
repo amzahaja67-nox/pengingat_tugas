@@ -19,8 +19,8 @@ function hasScrolledAncestor(target) {
 function isBlockedPullTarget(target, source) {
   if (!(target instanceof Element)) return true;
   const blockedSelector = source === 'mouse'
-    ? 'input, textarea, select, button, a, label, [contenteditable="true"], dialog, .bottom-nav, .ui-popover, .toast-region, .filter-chips, .time-wheel-col'
-    : 'input, textarea, select, [contenteditable="true"], dialog, .bottom-nav, .ui-popover, .toast-region, .filter-chips, .time-wheel-col';
+    ? 'input, textarea, select, button, a, label, [contenteditable="true"], dialog, .topbar, .bottom-nav, .ui-popover, .toast-region, .filter-chips, .time-wheel-col'
+    : 'input, textarea, select, [contenteditable="true"], dialog, .topbar, .bottom-nav, .ui-popover, .toast-region, .filter-chips, .time-wheel-col';
   return Boolean(target.closest(blockedSelector));
 }
 

@@ -173,7 +173,7 @@ window.APP_VIEWS.settings = `
               <div class="about-brand-copy">
                 <div class="about-title-row">
                   <h3 class="about-app-name" id="aboutAppTitle">Task<span class="brand-accent">ly</span></h3>
-                  <span class="about-version-pill">v1.0.0</span>
+                  <span class="about-version-pill">v1.1.0</span>
                 </div>
                 <p class="about-tagline">Kelola tugas kuliah, jadwal perkuliahan, dan arsip semester dengan lebih fokus.</p>
               </div>

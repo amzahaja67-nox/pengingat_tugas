@@ -1188,7 +1188,7 @@
 
 #page-settings .settings-sidebar {
   position: sticky;
-  top: 24px;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top) + 24px);
   min-width: 0;
 }
 

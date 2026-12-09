@@ -6,6 +6,8 @@
     main.innerHTML = [
       views.home || '',
       views.tasks || '',
+      views.archive || '',
+      views.priority || '',
       views.calendar || '',
       views.schedule || '',
       views.progress || '',

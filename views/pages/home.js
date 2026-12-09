@@ -6,9 +6,6 @@ window.APP_VIEWS.home = `
             <p class="eyebrow" id="todayLabel"></p>
             <h1 id="homeTitle">Beranda</h1>
           </div>
-          <button class="primary-button" type="button" data-open-task>
-            <i data-lucide="plus"></i><span>Tugas baru</span>
-          </button>
         </div>
 
         <section class="summary-panel" aria-label="Ringkasan tugas">
@@ -22,6 +19,41 @@ window.APP_VIEWS.home = `
           <div class="summary-progress">
             <div class="progress-copy"><span class="summary-label">Progres</span><strong id="homePercent">0%</strong></div>
             <div class="progress-track" id="homeProgressBar" role="progressbar" aria-label="Progres tugas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="homeProgressFill"></span></div>
+          </div>
+        </section>
+
+        <section class="home-quick-access" aria-labelledby="quickAccessTitle">
+          <div class="section-heading quick-access-heading">
+            <div>
+              <p class="eyebrow">Navigasi cepat</p>
+              <h2 id="quickAccessTitle">Akses Cepat</h2>
+            </div>
+          </div>
+          <div class="quick-access-grid" id="homeQuickAccessGrid">
+            <button class="quick-access-card quick-access-card--indigo" type="button" data-open-task>
+              <span class="quick-access-icon" aria-hidden="true"><i data-lucide="plus"></i></span>
+              <span class="quick-access-label">Tambah Tugas</span>
+            </button>
+            <button class="quick-access-card quick-access-card--teal" type="button" data-nav-target="#/calendar">
+              <span class="quick-access-icon" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
+              <span class="quick-access-label">Kalender</span>
+            </button>
+            <button class="quick-access-card quick-access-card--violet" type="button" data-nav-target="#/settings/subjects">
+              <span class="quick-access-icon" aria-hidden="true"><i data-lucide="book-open"></i></span>
+              <span class="quick-access-label">Mata Kuliah</span>
+            </button>
+            <button class="quick-access-card quick-access-card--emerald" type="button" data-nav-target="#/progress">
+              <span class="quick-access-icon" aria-hidden="true"><i data-lucide="chart-no-axes-column-increasing"></i></span>
+              <span class="quick-access-label">Statistik</span>
+            </button>
+            <button class="quick-access-card quick-access-card--amber" type="button" data-nav-target="#/archive">
+              <span class="quick-access-icon" aria-hidden="true"><i data-lucide="archive"></i></span>
+              <span class="quick-access-label">Arsip Tugas</span>
+            </button>
+            <button class="quick-access-card quick-access-card--rose" type="button" data-nav-target="#/priority">
+              <span class="quick-access-icon" aria-hidden="true"><i data-lucide="flag"></i></span>
+              <span class="quick-access-label">Prioritas</span>
+            </button>
           </div>
         </section>
 

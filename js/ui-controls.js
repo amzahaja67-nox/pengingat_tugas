@@ -25,6 +25,10 @@ function openDialog(dialog, triggerEl = null, onAfterOpen = null) {
   if (!wasOpen) {
     dialog.classList.remove('is-open');
     dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.scrollLeft = 0;
+    const surface = dialog.querySelector('.ui-sheet-surface');
+    if (surface) surface.scrollTop = 0;
     syncDialogScrollLock();
   }
   if (triggerEl) triggerEl.setAttribute('aria-expanded', 'true');
@@ -62,8 +66,8 @@ function closeDialog(dialog, triggerEl = null, onAfterClose = null) {
   const delay = prefersReducedMotion() || !wasVisible
     ? 0
     : isMobileViewport() && dialog.classList.contains('ui-sheet-dialog')
-      ? 160
-      : 140;
+      ? 200
+      : 185;
 
   if (delay === 0) {
     if (dialog.open) dialog.close();

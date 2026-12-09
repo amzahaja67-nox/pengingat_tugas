@@ -3,7 +3,6 @@ window.APP_VIEWS.tasks = `
 <section class="page-view" id="page-tasks" data-page="tasks" aria-labelledby="tasksTitle" hidden>
         <div class="page-heading">
           <div><p class="eyebrow">Kelola semua</p><h1 id="tasksTitle">Tugas</h1></div>
-          <button class="primary-button" type="button" data-open-task><i data-lucide="plus"></i><span>Tugas baru</span></button>
         </div>
 
         <div class="task-controls">
@@ -31,6 +30,7 @@ window.APP_VIEWS.tasks = `
             <button class="filter-chip is-active" type="button" aria-pressed="true" data-filter="all">Semua</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="today">Hari ini</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="upcoming">Mendatang</button>
+            <button class="filter-chip" type="button" aria-pressed="false" data-filter="priority">Prioritas</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="completed">Selesai</button>
             <button class="filter-chip" type="button" aria-pressed="false" data-filter="by-subject">Per mata kuliah</button>
           </div>

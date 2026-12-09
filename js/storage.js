@@ -578,18 +578,28 @@ function invalidatePages(...pages) {
   if (!pages.length) {
     dirtyPages.add('home');
     dirtyPages.add('tasks');
+    dirtyPages.add('archive');
+    dirtyPages.add('priority');
     dirtyPages.add('schedule');
     dirtyPages.add('calendar');
     dirtyPages.add('progress');
     dirtyPages.add('settings');
     return;
   }
-  pages.forEach((page) => dirtyPages.add(page));
+  pages.forEach((page) => {
+    dirtyPages.add(page);
+    if (page === 'tasks') {
+      dirtyPages.add('archive');
+      dirtyPages.add('priority');
+    }
+  });
 }
 
 function renderPage(route) {
   if (route === 'home') renderHome();
   else if (route === 'tasks') renderTasksPage();
+  else if (route === 'archive') renderArchivePage();
+  else if (route === 'priority') renderPriorityPage();
   else if (route === 'schedule') renderSchedulePage();
   else if (route === 'calendar') renderCalendar();
   else if (route === 'progress') renderProgress();

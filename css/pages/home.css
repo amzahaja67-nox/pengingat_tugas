@@ -86,6 +86,143 @@
   margin-top: 28px;
 }
 
+/* Home Quick Access Grid */
+.home-quick-access {
+  margin-top: 20px;
+}
+
+.quick-access-heading {
+  margin-bottom: 12px;
+}
+
+.quick-access-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quick-access-card {
+  --qa-bg: var(--primary-soft);
+  --qa-color: var(--primary);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 15px 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 180ms var(--ease), border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.quick-access-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--qa-color) 30%, var(--border));
+  box-shadow: var(--shadow);
+}
+
+.quick-access-card:active {
+  transform: scale(0.97);
+}
+
+.quick-access-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--qa-bg);
+  color: var(--qa-color);
+  transition: transform 200ms var(--spring);
+}
+
+.quick-access-card:hover .quick-access-icon {
+  transform: scale(1.06);
+}
+
+.quick-access-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+
+.quick-access-label {
+  display: block;
+  max-width: 100%;
+  font-size: clamp(0.74rem, 0.7rem + 0.16vw, 0.8125rem);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  color: var(--text);
+  overflow-wrap: break-word;
+}
+
+.quick-access-card--indigo {
+  --qa-bg: #eef2ff;
+  --qa-color: #4f46e5;
+}
+
+.quick-access-card--teal {
+  --qa-bg: #ecfeff;
+  --qa-color: #0891b2;
+}
+
+.quick-access-card--violet {
+  --qa-bg: #f5f3ff;
+  --qa-color: #7c3aed;
+}
+
+.quick-access-card--emerald {
+  --qa-bg: #ecfdf5;
+  --qa-color: #059669;
+}
+
+.quick-access-card--amber {
+  --qa-bg: #fffbeb;
+  --qa-color: #d97706;
+}
+
+.quick-access-card--rose {
+  --qa-bg: #fff1f2;
+  --qa-color: #e11d48;
+}
+
+body[data-theme="dark"] .quick-access-card--indigo {
+  --qa-bg: rgba(129, 140, 248, 0.16);
+  --qa-color: #a5b4fc;
+}
+
+body[data-theme="dark"] .quick-access-card--teal {
+  --qa-bg: rgba(45, 212, 191, 0.15);
+  --qa-color: #2dd4bf;
+}
+
+body[data-theme="dark"] .quick-access-card--violet {
+  --qa-bg: rgba(167, 139, 250, 0.16);
+  --qa-color: #c4b5fd;
+}
+
+body[data-theme="dark"] .quick-access-card--emerald {
+  --qa-bg: rgba(52, 211, 153, 0.15);
+  --qa-color: #6ee7b7;
+}
+
+body[data-theme="dark"] .quick-access-card--amber {
+  --qa-bg: rgba(251, 191, 36, 0.15);
+  --qa-color: #fcd34d;
+}
+
+body[data-theme="dark"] .quick-access-card--rose {
+  --qa-bg: rgba(251, 113, 133, 0.16);
+  --qa-color: #fda4af;
+}
+
 /* Dashboard Today Schedule Card */
 .home-schedule-panel {
   margin-top: 20px;

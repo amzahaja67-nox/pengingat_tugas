@@ -138,6 +138,10 @@ function handleTaskSubmit(event) {
   clearTaskSearchBtn.hidden = true;
   updateSubjectFilterUI();
   updateFilterButtons();
+  if (currentRoute === 'tasks' && location.hash !== '#/tasks') {
+    history.replaceState(null, '', '#/tasks');
+    if (typeof syncNavigationState === 'function') syncNavigationState('tasks', null);
+  }
   closeDialog(taskDialog, null, () => {
     syncActivePage();
     showToast('Tugas ditambahkan.', 'success');
@@ -265,7 +269,7 @@ function toggleComplete(taskId) {
 }
 
 function updateFilterButtons() {
-  document.querySelectorAll('.filter-chip').forEach((button) => {
+  document.querySelectorAll('.filter-chip[data-filter]').forEach((button) => {
     const isActive = button.dataset.filter === activeFilter;
     button.classList.toggle('is-active', isActive);
     button.setAttribute('aria-pressed', String(isActive));
@@ -490,6 +494,8 @@ function renderTasksPage() {
 
     if (activeFilter === 'completed') {
       if (!task.completed) continue;
+    } else if (activeFilter === 'priority') {
+      if (task.completed) continue;
     } else if (task.completed) {
       if (activeFilter !== 'all' && activeFilter !== 'by-subject') continue;
     } else if (activeFilter === 'today') {
@@ -509,7 +515,11 @@ function renderTasksPage() {
   if (!groups.length) {
     const message = searchQuery || selectedSubject
       ? 'Coba ubah kata kunci atau filter.'
-      : activeFilter === 'completed' ? 'Tugas selesai akan muncul di sini.' : 'Tambahkan tugas untuk mulai mengatur rencana.';
+      : activeFilter === 'completed'
+        ? 'Tugas yang sudah selesai akan tersimpan di arsip ini.'
+        : activeFilter === 'priority'
+          ? 'Belum ada tugas aktif berdasarkan prioritas.'
+          : 'Tambahkan tugas untuk mulai mengatur rencana.';
     list.replaceChildren(createEmptyState('Tidak ada tugas', message, 'notebook-pen'));
     return;
   }
@@ -610,7 +620,25 @@ function groupTasks(taskList, filter, today = localDateString()) {
   }
 
   let groups;
-  if (filter === 'today') {
+  if (filter === 'priority') {
+    const priorityOrder = [
+      { key: 'urgent', label: 'Prioritas Mendesak', color: '#ef4444' },
+      { key: 'high', label: 'Prioritas Tinggi', color: '#f97316' },
+      { key: 'medium', label: 'Prioritas Sedang', color: '#4f46e5' },
+      { key: 'low', label: 'Prioritas Rendah', color: '#14b8a6' }
+    ];
+    const buckets = { urgent: [], high: [], medium: [], low: [] };
+    for (let i = 0; i < pending.length; i += 1) {
+      const task = pending[i];
+      const key = Object.prototype.hasOwnProperty.call(buckets, task.priority) ? task.priority : 'medium';
+      buckets[key].push(task);
+    }
+    groups = priorityOrder.map((item) => ({
+      label: item.label,
+      color: item.color,
+      tasks: sortByDeadline(buckets[item.key])
+    }));
+  } else if (filter === 'today') {
     groups = [{ label: 'Hari ini', tasks: sortByDeadline(pending) }];
   } else if (filter === 'upcoming') {
     groups = [{ label: 'Mendatang', tasks: sortByDeadline(pending) }];
@@ -919,4 +947,213 @@ function renderProgress() {
     fragment.appendChild(row);
   }
   subjectStats.replaceChildren(fragment);
+}
+
+function buildTaskGroupFragment(groups, today = localDateString()) {
+  const fragment = document.createDocumentFragment();
+  for (let g = 0; g < groups.length; g += 1) {
+    const group = groups[g];
+    const section = document.createElement('section');
+    section.className = 'task-group';
+    const heading = document.createElement('h2');
+    heading.className = 'group-heading';
+    const title = document.createElement('span');
+    title.className = 'group-heading-title';
+    if (group.color) {
+      const dot = document.createElement('span');
+      dot.className = 'subject-color-dot';
+      dot.style.setProperty('--subject-color', group.color);
+      dot.setAttribute('aria-hidden', 'true');
+      title.appendChild(dot);
+    }
+    title.appendChild(document.createTextNode(group.label));
+    const groupCount = document.createElement('small');
+    groupCount.textContent = String(group.tasks.length);
+    heading.append(title, groupCount);
+    section.appendChild(heading);
+
+    for (let t = 0; t < group.tasks.length; t += 1) {
+      section.appendChild(createTaskElement(group.tasks[t], false, null, today));
+    }
+    fragment.appendChild(section);
+  }
+  return fragment;
+}
+
+function updateArchiveFilterButtons() {
+  document.querySelectorAll('#archiveFilterChips [data-archive-filter]').forEach((button) => {
+    const isActive = button.dataset.archiveFilter === archiveFilter;
+    button.classList.toggle('is-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function renderArchivePage() {
+  const list = document.getElementById('archiveTaskList');
+  if (!list) return;
+
+  const today = localDateString();
+  const activeSem = getActiveSemester();
+  const query = archiveSearchQuery;
+
+  const activeCompleted = [];
+  const pastBySemester = new Map();
+  let pastTotal = 0;
+
+  for (let i = 0; i < tasks.length; i += 1) {
+    const task = tasks[i];
+    const taskSemId = task.semesterId || activeSemesterId;
+    if (taskSemId === activeSemesterId) {
+      if (task.completed) activeCompleted.push(task);
+    } else {
+      pastTotal += 1;
+      let bucket = pastBySemester.get(taskSemId);
+      if (!bucket) {
+        bucket = [];
+        pastBySemester.set(taskSemId, bucket);
+      }
+      bucket.push(task);
+    }
+  }
+
+  const totalArchived = activeCompleted.length + pastTotal;
+  const totalBadge = document.getElementById('archiveTotalBadge');
+  const activeDoneEl = document.getElementById('archiveActiveDoneCount');
+  const pastSemEl = document.getElementById('archivePastSemCount');
+  if (totalBadge) totalBadge.textContent = `${totalArchived} terarsip`;
+  if (activeDoneEl) animateCount(activeDoneEl, activeCompleted.length);
+  if (pastSemEl) animateCount(pastSemEl, pastTotal);
+
+  const matchesQuery = (task, semLabel = '') => {
+    if (!query) return true;
+    const subjectRec = resolveTaskSubject(task);
+    const subjectName = subjectRec ? subjectRec.name : (task.subject || '');
+    return (
+      String(task.text || '').toLocaleLowerCase('id-ID').includes(query)
+      || String(subjectName).toLocaleLowerCase('id-ID').includes(query)
+      || String(subjectRec?.code || '').toLocaleLowerCase('id-ID').includes(query)
+      || String(task.description || '').toLocaleLowerCase('id-ID').includes(query)
+      || String(semLabel).toLocaleLowerCase('id-ID').includes(query)
+    );
+  };
+
+  const groups = [];
+  let visibleCount = 0;
+
+  if (archiveFilter === 'all' || archiveFilter === 'active-completed') {
+    const activeLabel = `Selesai · ${activeSem ? activeSem.name : 'Semester Aktif'}`;
+    const matched = activeCompleted.filter((task) => matchesQuery(task, activeLabel));
+    if (matched.length) {
+      groups.push({ label: activeLabel, color: '#22c55e', tasks: matched });
+      visibleCount += matched.length;
+    }
+  }
+
+  if (archiveFilter === 'all' || archiveFilter === 'past-semesters') {
+    for (let i = 0; i < semesters.length; i += 1) {
+      const sem = semesters[i];
+      if (sem.id === activeSemesterId) continue;
+      const bucket = pastBySemester.get(sem.id);
+      if (!bucket || !bucket.length) continue;
+      const semLabel = `${sem.name} (${sem.academicYear})`;
+      const matched = bucket.filter((task) => matchesQuery(task, semLabel));
+      if (matched.length) {
+        groups.push({ label: semLabel, color: '#d97706', tasks: matched });
+        visibleCount += matched.length;
+      }
+      pastBySemester.delete(sem.id);
+    }
+    pastBySemester.forEach((bucket) => {
+      const matched = bucket.filter((task) => matchesQuery(task, 'Semester terdahulu'));
+      if (matched.length) {
+        groups.push({ label: 'Semester terdahulu', color: '#d97706', tasks: matched });
+        visibleCount += matched.length;
+      }
+    });
+  }
+
+  const visibleCountEl = document.getElementById('archiveVisibleCount');
+  if (visibleCountEl) visibleCountEl.textContent = `${visibleCount} tugas`;
+
+  if (!groups.length) {
+    const message = query
+      ? 'Coba ubah kata kunci pencarian arsip.'
+      : archiveFilter === 'past-semesters'
+        ? 'Tugas dari semester yang diarsipkan akan tampil di sini.'
+        : 'Tugas yang sudah selesai atau berasal dari semester arsip akan tampil di sini.';
+    list.replaceChildren(createEmptyState('Belum ada arsip tugas', message, 'archive'));
+    return;
+  }
+
+  list.replaceChildren(buildTaskGroupFragment(groups, today));
+}
+
+function updatePriorityFilterUI() {
+  document.querySelectorAll('#priorityFilterChips [data-priority-filter]').forEach((button) => {
+    const isActive = button.dataset.priorityFilter === priorityPageFilter;
+    button.classList.toggle('is-active', isActive);
+    button.setAttribute('aria-pressed', String(isActive));
+  });
+  document.querySelectorAll('#prioritySummaryGrid [data-priority-level]').forEach((card) => {
+    const isActive = card.dataset.priorityLevel === priorityPageFilter;
+    card.classList.toggle('is-active', isActive);
+    card.setAttribute('aria-pressed', String(isActive));
+  });
+}
+
+function renderPriorityPage() {
+  const list = document.getElementById('priorityTaskList');
+  if (!list) return;
+
+  const today = localDateString();
+  const activePending = getTasksForSemester(activeSemesterId).filter((task) => !task.completed);
+  const buckets = { urgent: [], high: [], medium: [], low: [] };
+
+  for (let i = 0; i < activePending.length; i += 1) {
+    const task = activePending[i];
+    const key = Object.prototype.hasOwnProperty.call(buckets, task.priority) ? task.priority : 'medium';
+    buckets[key].push(task);
+  }
+
+  const urgentEl = document.getElementById('priorityCountUrgent');
+  const highEl = document.getElementById('priorityCountHigh');
+  const mediumEl = document.getElementById('priorityCountMedium');
+  const lowEl = document.getElementById('priorityCountLow');
+  if (urgentEl) animateCount(urgentEl, buckets.urgent.length);
+  if (highEl) animateCount(highEl, buckets.high.length);
+  if (mediumEl) animateCount(mediumEl, buckets.medium.length);
+  if (lowEl) animateCount(lowEl, buckets.low.length);
+
+  updatePriorityFilterUI();
+
+  const priorityOrder = [
+    { key: 'urgent', label: 'Prioritas Mendesak', color: '#ef4444' },
+    { key: 'high', label: 'Prioritas Tinggi', color: '#f97316' },
+    { key: 'medium', label: 'Prioritas Sedang', color: '#4f46e5' },
+    { key: 'low', label: 'Prioritas Rendah', color: '#14b8a6' }
+  ];
+
+  const groups = [];
+  let visibleCount = 0;
+  for (let i = 0; i < priorityOrder.length; i += 1) {
+    const item = priorityOrder[i];
+    if (priorityPageFilter !== 'all' && priorityPageFilter !== item.key) continue;
+    if (!buckets[item.key].length) continue;
+    const sorted = sortByDeadline(buckets[item.key]);
+    groups.push({ label: item.label, color: item.color, tasks: sorted });
+    visibleCount += sorted.length;
+  }
+
+  const visibleCountEl = document.getElementById('priorityVisibleCount');
+  if (visibleCountEl) visibleCountEl.textContent = `${visibleCount} tugas`;
+
+  if (!groups.length) {
+    const message = priorityPageFilter === 'all'
+      ? 'Semua tugas aktif sudah selesai atau belum ada tugas.'
+      : `Tidak ada tugas aktif dengan prioritas ${priorityLabels[priorityPageFilter] || ''}.`;
+    list.replaceChildren(createEmptyState('Tidak ada tugas', message, 'flag'));
+    return;
+  }
+
+  list.replaceChildren(buildTaskGroupFragment(groups, today));
 }

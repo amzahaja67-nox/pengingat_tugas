@@ -254,6 +254,8 @@ const priorityLabels = {
 const routeTitles = {
   home: 'Beranda',
   tasks: 'Tugas',
+  archive: 'Arsip Tugas',
+  priority: 'Prioritas Tugas',
   schedule: 'Jadwal Perkuliahan',
   calendar: 'Kalender',
   progress: 'Progress',
@@ -322,6 +324,8 @@ const taskStatusHint = document.getElementById('taskStatusHint');
 
 const taskDialog = document.getElementById('taskDialog');
 const deleteDialog = document.getElementById('deleteDialog');
+const moreMenuDialog = document.getElementById('moreMenuDialog');
+const moreMenuTrigger = document.getElementById('moreMenuTrigger');
 const subjectFormDialog = document.getElementById('subjectFormDialog');
 const subjectForm = document.getElementById('subjectForm');
 const subjectNameInput = document.getElementById('subjectNameInput');
@@ -437,6 +441,7 @@ const allDialogs = [
   datePickerDialog,
   timePickerDialog,
   deleteDialog,
+  moreMenuDialog,
   subjectFormDialog,
   deleteSubjectDialog,
   scheduleFormDialog,
@@ -448,8 +453,10 @@ const timePresetChips = Array.from(timePickerDialog.querySelectorAll('[data-time
 const taskContainers = [
   document.getElementById('homeTodayTasks'),
   document.getElementById('taskListContainer'),
+  document.getElementById('archiveTaskList'),
+  document.getElementById('priorityTaskList'),
   document.getElementById('calendarTasks')
-];
+].filter(Boolean);
 
 let tasks = [];
 let tasksVersion = 0;
@@ -459,9 +466,14 @@ let cachedTaskIndexVersion = -1;
 let cachedTaskIndexDate = '';
 let cachedTaskIndexSemester = '';
 
-const dirtyPages = new Set(['home', 'tasks', 'schedule', 'calendar', 'progress', 'settings']);
+const dirtyPages = new Set(['home', 'tasks', 'archive', 'priority', 'schedule', 'calendar', 'progress', 'settings']);
 let currentRoute = 'home';
+let currentSubpage = null;
 let activeFilter = 'all';
+let archiveFilter = 'all';
+let archiveSearchQuery = '';
+let archiveSearchDebounceTimeout = null;
+let priorityPageFilter = 'all';
 let searchQuery = '';
 let settingsSubjectQuery = '';
 let selectedSubject = '';

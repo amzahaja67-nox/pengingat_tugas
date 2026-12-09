@@ -121,4 +121,67 @@ window.APP_VIEWS.taskModals = `
       </div>
     </div>
   </dialog>
+
+  <!-- More Navigation Menu Bottom Sheet (Lainnya) -->
+  <dialog class="ui-sheet-dialog choice-sheet-dialog more-menu-dialog" id="moreMenuDialog" aria-labelledby="moreMenuTitle">
+    <section class="choice-sheet more-menu-sheet ui-sheet-surface">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="picker-heading">
+        <div>
+          <p class="eyebrow">Navigasi lainnya</p>
+          <h2 id="moreMenuTitle">Menu Lainnya</h2>
+        </div>
+        <button class="icon-button close-dialog" id="closeMoreMenu" type="button" aria-label="Tutup menu lainnya"><i data-lucide="x"></i></button>
+      </div>
+      <div class="more-menu-list" id="moreMenuList" role="menu" aria-labelledby="moreMenuTitle">
+        <button class="more-menu-item more-menu-item--violet" type="button" role="menuitem" data-nav-target="#/settings/subjects" data-more-key="subjects">
+          <span class="more-menu-icon" aria-hidden="true"><i data-lucide="book-open"></i></span>
+          <span class="more-menu-copy">
+            <span class="more-menu-title">Mata Kuliah</span>
+            <span class="more-menu-desc">Kelola mata kuliah, kode, dosen & warna</span>
+          </span>
+          <span class="more-menu-right">
+            <span class="more-menu-active-dot" aria-hidden="true"></span>
+            <i class="more-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+          </span>
+        </button>
+
+        <button class="more-menu-item more-menu-item--emerald" type="button" role="menuitem" data-nav-target="#/progress" data-more-key="progress">
+          <span class="more-menu-icon" aria-hidden="true"><i data-lucide="chart-no-axes-column-increasing"></i></span>
+          <span class="more-menu-copy">
+            <span class="more-menu-title">Statistik</span>
+            <span class="more-menu-desc">Ringkasan progres & distribusi per mata kuliah</span>
+          </span>
+          <span class="more-menu-right">
+            <span class="more-menu-active-dot" aria-hidden="true"></span>
+            <i class="more-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+          </span>
+        </button>
+
+        <button class="more-menu-item more-menu-item--amber" type="button" role="menuitem" data-nav-target="#/archive" data-more-key="archive">
+          <span class="more-menu-icon" aria-hidden="true"><i data-lucide="archive"></i></span>
+          <span class="more-menu-copy">
+            <span class="more-menu-title">Arsip Tugas</span>
+            <span class="more-menu-desc">Lihat riwayat tugas yang sudah selesai</span>
+          </span>
+          <span class="more-menu-right">
+            <span class="more-menu-active-dot" aria-hidden="true"></span>
+            <i class="more-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+          </span>
+        </button>
+
+        <button class="more-menu-item more-menu-item--indigo" type="button" role="menuitem" data-nav-target="#/settings" data-more-key="settings">
+          <span class="more-menu-icon" aria-hidden="true"><i data-lucide="settings-2"></i></span>
+          <span class="more-menu-copy">
+            <span class="more-menu-title">Pengaturan</span>
+            <span class="more-menu-desc">Tema, pengingat jadwal, semester & cadangan data</span>
+          </span>
+          <span class="more-menu-right">
+            <span class="more-menu-active-dot" aria-hidden="true"></span>
+            <i class="more-menu-chevron" data-lucide="chevron-right" aria-hidden="true"></i>
+          </span>
+        </button>
+      </div>
+    </section>
+  </dialog>
 `;

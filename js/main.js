@@ -136,12 +136,56 @@ function bindEvents() {
   }, deadlineTimeTrigger);
 
   /* Filter Chips & Debounced Task Search */
-  document.querySelectorAll('.filter-chip').forEach((button) => {
+  document.querySelectorAll('.filter-chip[data-filter]').forEach((button) => {
     button.addEventListener('click', () => {
       activeFilter = button.dataset.filter;
       updateFilterButtons();
       renderTasksPage();
     });
+  });
+
+  /* Dedicated Archive Page Controls */
+  const archiveSearchInput = document.getElementById('archiveSearch');
+  const clearArchiveSearchBtn = document.getElementById('clearArchiveSearch');
+  archiveSearchInput?.addEventListener('input', (event) => {
+    const raw = event.target.value;
+    if (clearArchiveSearchBtn) clearArchiveSearchBtn.hidden = !raw;
+    const nextQuery = raw.trim().toLocaleLowerCase('id-ID');
+    window.clearTimeout(archiveSearchDebounceTimeout);
+    archiveSearchDebounceTimeout = window.setTimeout(() => {
+      archiveSearchQuery = nextQuery;
+      renderArchivePage();
+    }, SEARCH_DEBOUNCE_MS);
+  });
+  clearArchiveSearchBtn?.addEventListener('click', () => {
+    window.clearTimeout(archiveSearchDebounceTimeout);
+    if (archiveSearchInput) archiveSearchInput.value = '';
+    clearArchiveSearchBtn.hidden = true;
+    archiveSearchQuery = '';
+    renderArchivePage();
+    archiveSearchInput?.focus();
+  });
+  document.getElementById('archiveFilterChips')?.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-archive-filter]');
+    if (!chip) return;
+    archiveFilter = chip.dataset.archiveFilter || 'all';
+    updateArchiveFilterButtons();
+    renderArchivePage();
+  });
+
+  /* Dedicated Priority Page Controls */
+  document.getElementById('prioritySummaryGrid')?.addEventListener('click', (event) => {
+    const card = event.target.closest('[data-priority-level]');
+    if (!card) return;
+    const level = card.dataset.priorityLevel;
+    priorityPageFilter = priorityPageFilter === level ? 'all' : level;
+    renderPriorityPage();
+  });
+  document.getElementById('priorityFilterChips')?.addEventListener('click', (event) => {
+    const chip = event.target.closest('[data-priority-filter]');
+    if (!chip) return;
+    priorityPageFilter = chip.dataset.priorityFilter || 'all';
+    renderPriorityPage();
   });
 
   taskSearchInput.addEventListener('input', (event) => {
@@ -531,54 +575,95 @@ function bindEvents() {
     pendingDeleteId = null;
   });
 
+  /* Quick Access & More Navigation Menu (Unified Route Delegation) */
+  document.getElementById('homeQuickAccessGrid')?.addEventListener('click', (event) => {
+    const targetBtn = event.target.closest('[data-nav-target]');
+    if (!targetBtn) return;
+    navigateToTarget(targetBtn.dataset.navTarget);
+  });
+
+  moreMenuTrigger?.addEventListener('click', () => {
+    if (!moreMenuDialog) return;
+    syncNavigationState(currentRoute, currentSubpage);
+    openDialog(moreMenuDialog, moreMenuTrigger);
+  });
+  document.getElementById('closeMoreMenu')?.addEventListener('click', () => {
+    closeDialog(moreMenuDialog, moreMenuTrigger);
+  });
+  document.getElementById('moreMenuList')?.addEventListener('click', (event) => {
+    const item = event.target.closest('[data-nav-target]');
+    if (!item) return;
+    const target = item.dataset.navTarget;
+    closeDialog(moreMenuDialog, moreMenuTrigger);
+    navigateToTarget(target);
+  });
+  if (moreMenuDialog) {
+    registerDialogDismiss(moreMenuDialog, null, moreMenuTrigger);
+  }
+
+  /* Bottom Navigation Click Micro-Interaction */
+  document.querySelector('.bottom-nav')?.addEventListener('click', (event) => {
+    if (prefersReducedMotion()) return;
+    const btn = event.target.closest('.nav-item, .nav-fab');
+    if (!btn) return;
+    btn.classList.remove('is-popping');
+    void btn.offsetWidth;
+    btn.classList.add('is-popping');
+    window.setTimeout(() => btn.classList.remove('is-popping'), 280);
+  });
+
   window.addEventListener('hashchange', renderRoute);
 }
 
 function initializeRoute() {
-  if (!getRouteFromHash()) {
+  if (!parseHashRoute()) {
     history.replaceState(null, '', '#/home');
   }
   renderRoute();
 }
 
-function getRouteFromHash() {
-  const route = location.hash.replace(/^#\/?/, '');
-  return Object.prototype.hasOwnProperty.call(routeTitles, route) ? route : null;
+function parseHashRoute() {
+  const raw = location.hash.replace(/^#\/?/, '').trim();
+  if (!raw) return null;
+  const parts = raw.split('/').filter(Boolean);
+  let route = parts[0] || '';
+  let subpage = parts[1] || null;
+  if (route === 'tasks' && (subpage === 'archive' || subpage === 'priority')) {
+    route = subpage;
+    subpage = null;
+  }
+  if (!Object.prototype.hasOwnProperty.call(routeTitles, route)) return null;
+  if (route === 'settings' && subpage && (typeof SETTINGS_SUBPAGE_META === 'undefined' || !Object.prototype.hasOwnProperty.call(SETTINGS_SUBPAGE_META, subpage))) {
+    subpage = null;
+  } else if (route !== 'settings') {
+    subpage = null;
+  }
+  return { route, subpage };
 }
 
-function renderRoute() {
-  const route = getRouteFromHash();
-  if (!route) {
-    history.replaceState(null, '', '#/home');
-    return renderRoute();
-  }
+function getRouteFromHash() {
+  return parseHashRoute()?.route || null;
+}
 
-  currentRoute = route;
-  if (route !== 'settings' && typeof closeSettingsSubpage === 'function' && activeSettingsSubpage) {
-    closeSettingsSubpage({ animate: false });
+function navigateToTarget(targetHash) {
+  if (!targetHash) return;
+  if (location.hash === targetHash) {
+    renderRoute();
+    return;
   }
-  closeTaskActions();
-  closePopover(activePopover, true);
+  location.hash = targetHash;
+}
 
-  if (cachedTaskIndexDate && cachedTaskIndexDate !== localDateString()) {
-    invalidatePages('home', 'tasks', 'schedule', 'calendar');
+function getActiveMoreMenuKey(route, subpage) {
+  if (route === 'settings') {
+    return subpage === 'subjects' ? 'subjects' : 'settings';
   }
-  if (route === 'schedule' || dirtyPages.has(route)) {
-    renderPage(route);
-  } else if (route === 'home') {
-    renderHomeSchedules();
-  }
+  if (route === 'progress') return 'progress';
+  if (route === 'tasks' && subpage === 'archive') return 'archive';
+  return null;
+}
 
-  document.querySelectorAll('.page-view').forEach((page) => {
-    const isActive = page.dataset.page === route;
-    page.hidden = !isActive;
-    page.classList.remove('page-enter');
-    if (isActive) {
-      void page.offsetWidth;
-      page.classList.add('page-enter');
-    }
-  });
-
+function syncNavigationState(route, subpage) {
   document.querySelectorAll('.nav-item[data-route]').forEach((item) => {
     const isActive = item.dataset.route === route;
     item.classList.toggle('is-active', isActive);
@@ -586,8 +671,70 @@ function renderRoute() {
     else item.removeAttribute('aria-current');
   });
 
-  document.title = `${routeTitles[route]} · Pengingat Tugas`;
-  if (window.scrollY > 0) window.scrollTo(0, 0);
+  let pageTitle = routeTitles[route] || 'Beranda';
+  if (route === 'settings' && subpage && typeof SETTINGS_SUBPAGE_META !== 'undefined' && SETTINGS_SUBPAGE_META[subpage]) {
+    pageTitle = SETTINGS_SUBPAGE_META[subpage].crumb;
+  }
+  document.title = `${pageTitle} · Pengingat Tugas`;
+}
+
+function renderRoute() {
+  const parsed = parseHashRoute();
+  if (!parsed) {
+    history.replaceState(null, '', '#/home');
+    return renderRoute();
+  }
+
+  const { route, subpage } = parsed;
+  const prevRoute = currentRoute;
+  const targetPageEl = document.querySelector(`.page-view[data-page="${route}"]`);
+  const isPageSwitch = prevRoute !== route || (targetPageEl ? targetPageEl.hidden : true);
+
+  currentRoute = route;
+  currentSubpage = subpage;
+
+  if (moreMenuDialog && moreMenuDialog.open) {
+    closeDialog(moreMenuDialog, moreMenuTrigger);
+  }
+  closeTaskActions();
+  closePopover(activePopover, true);
+
+  if (cachedTaskIndexDate && cachedTaskIndexDate !== localDateString()) {
+    invalidatePages('home', 'tasks', 'schedule', 'calendar');
+  }
+
+  if (route === 'schedule' || dirtyPages.has(route)) {
+    renderPage(route);
+  } else if (route === 'home' && isPageSwitch) {
+    renderHomeSchedules();
+  }
+
+  if (route === 'settings') {
+    if (subpage && typeof openSettingsSubpage === 'function') {
+      if (activeSettingsSubpage !== subpage) {
+        openSettingsSubpage(subpage, { syncHash: false });
+      }
+    } else if (!subpage && typeof closeSettingsSubpage === 'function' && activeSettingsSubpage) {
+      closeSettingsSubpage({ animate: !isPageSwitch, syncHash: false });
+    }
+  } else if (typeof closeSettingsSubpage === 'function' && activeSettingsSubpage) {
+    closeSettingsSubpage({ animate: false, syncHash: false });
+  }
+
+  if (isPageSwitch) {
+    document.querySelectorAll('.page-view').forEach((page) => {
+      const isActive = page.dataset.page === route;
+      page.hidden = !isActive;
+      page.classList.remove('page-enter');
+      if (isActive) {
+        void page.offsetWidth;
+        page.classList.add('page-enter');
+      }
+    });
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  }
+
+  syncNavigationState(route, subpage);
 }
 
 

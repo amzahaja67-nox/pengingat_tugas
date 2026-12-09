@@ -493,7 +493,7 @@ const SETTINGS_SUBPAGE_META = {
 
 let activeSettingsSubpage = null;
 
-function openSettingsSubpage(subpageId) {
+function openSettingsSubpage(subpageId, { syncHash = true } = {}) {
   const meta = SETTINGS_SUBPAGE_META[subpageId];
   const overview = document.getElementById('settingsOverview');
   const shell = document.getElementById('settingsSubpageShell');
@@ -526,10 +526,21 @@ function openSettingsSubpage(subpageId) {
   void shell.offsetWidth;
   shell.classList.add('settings-subpage-enter');
 
+  if (syncHash && currentRoute === 'settings') {
+    currentSubpage = subpageId;
+    const targetHash = `#/settings/${subpageId}`;
+    if (location.hash !== targetHash) {
+      history.replaceState(null, '', targetHash);
+    }
+    if (typeof syncNavigationState === 'function') {
+      syncNavigationState('settings', subpageId);
+    }
+  }
+
   if (window.scrollY > 0) window.scrollTo(0, 0);
 }
 
-function closeSettingsSubpage({ animate = true } = {}) {
+function closeSettingsSubpage({ animate = true, syncHash = true } = {}) {
   const overview = document.getElementById('settingsOverview');
   const shell = document.getElementById('settingsSubpageShell');
   if (!overview || !shell) return;
@@ -543,6 +554,17 @@ function closeSettingsSubpage({ animate = true } = {}) {
     void overview.offsetWidth;
     overview.classList.add('settings-subpage-enter');
   }
+
+  if (syncHash && currentRoute === 'settings') {
+    currentSubpage = null;
+    if (location.hash !== '#/settings') {
+      history.replaceState(null, '', '#/settings');
+    }
+    if (typeof syncNavigationState === 'function') {
+      syncNavigationState('settings', null);
+    }
+  }
+
   if (window.scrollY > 0) window.scrollTo(0, 0);
 }
 

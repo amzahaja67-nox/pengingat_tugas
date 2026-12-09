@@ -112,7 +112,7 @@ function setTheme(theme, persist = true) {
     }, 240);
   }
   document.body.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#0b1120' : '#f7f9fc');
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#1e293b' : '#ffffff');
   document.querySelectorAll('[data-theme-option]').forEach((button) => {
     const isActive = button.dataset.themeOption === theme;
     button.classList.toggle('is-active', isActive);
