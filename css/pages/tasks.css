@@ -102,32 +102,33 @@
   gap: 12px;
   padding: 14px 16px;
   border: 1px solid var(--border);
-  border-left: 4px solid color-mix(in srgb, var(--primary) 26%, var(--border));
   border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-sm);
   transition: var(--transition-ui);
   touch-action: pan-y;
   user-select: none;
 }
 
 .task-card:hover {
-  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
-  box-shadow: var(--shadow-hover);
+  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));
+  box-shadow: var(--shadow);
 }
 
 .task-card:not(.is-completed):has(.task-deadline.is-overdue) {
-  border-left-color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+  background: color-mix(in srgb, var(--danger) 3.5%, var(--surface));
 }
 
 .task-card:not(.is-completed):has(.task-deadline.is-today) {
-  border-left-color: var(--warning);
+  border-color: color-mix(in srgb, var(--warning) 30%, var(--border));
+  background: color-mix(in srgb, var(--warning) 3.5%, var(--surface));
 }
 
 .task-card.is-completed {
-  border-left-color: var(--success);
+  border-color: var(--border);
   background: color-mix(in srgb, var(--surface) 78%, var(--surface-soft));
-  opacity: 0.74;
+  opacity: 0.76;
 }
 
 .task-card.is-context-open {

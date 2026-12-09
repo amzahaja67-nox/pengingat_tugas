@@ -8,6 +8,7 @@
       views.tasks || '',
       views.archive || '',
       views.priority || '',
+      views.subjects || '',
       views.calendar || '',
       views.schedule || '',
       views.progress || '',

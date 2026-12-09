@@ -256,6 +256,7 @@ const routeTitles = {
   tasks: 'Tugas',
   archive: 'Arsip Tugas',
   priority: 'Prioritas Tugas',
+  subjects: 'Mata Kuliah',
   schedule: 'Jadwal Perkuliahan',
   calendar: 'Kalender',
   progress: 'Progress',
@@ -466,7 +467,7 @@ let cachedTaskIndexVersion = -1;
 let cachedTaskIndexDate = '';
 let cachedTaskIndexSemester = '';
 
-const dirtyPages = new Set(['home', 'tasks', 'archive', 'priority', 'schedule', 'calendar', 'progress', 'settings']);
+const dirtyPages = new Set(['home', 'tasks', 'archive', 'priority', 'subjects', 'schedule', 'calendar', 'progress', 'settings']);
 let currentRoute = 'home';
 let currentSubpage = null;
 let activeFilter = 'all';
@@ -474,6 +475,8 @@ let archiveFilter = 'all';
 let archiveSearchQuery = '';
 let archiveSearchDebounceTimeout = null;
 let priorityPageFilter = 'all';
+let subjectsPageQuery = '';
+let subjectsSearchDebounceTimeout = null;
 let searchQuery = '';
 let settingsSubjectQuery = '';
 let selectedSubject = '';

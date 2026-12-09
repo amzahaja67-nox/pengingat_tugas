@@ -38,7 +38,7 @@ window.APP_VIEWS.home = `
               <span class="quick-access-icon" aria-hidden="true"><i data-lucide="calendar-days"></i></span>
               <span class="quick-access-label">Kalender</span>
             </button>
-            <button class="quick-access-card quick-access-card--violet" type="button" data-nav-target="#/settings/subjects">
+            <button class="quick-access-card quick-access-card--violet" type="button" data-nav-target="#/subjects">
               <span class="quick-access-icon" aria-hidden="true"><i data-lucide="book-open"></i></span>
               <span class="quick-access-label">Mata Kuliah</span>
             </button>

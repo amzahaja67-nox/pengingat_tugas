@@ -439,3 +439,191 @@ function confirmSubjectDelete() {
     finalize();
   }
 }
+
+/* Dedicated Subjects Showcase Page (#page-subjects) */
+function buildSubjectScheduleSummaryMap(semesterId = activeSemesterId) {
+  const map = new Map();
+  for (let i = 0; i < schedules.length; i += 1) {
+    const sch = schedules[i];
+    if ((sch.semesterId || activeSemesterId) !== semesterId) continue;
+    const subRec = resolveScheduleSubject(sch);
+    const subId = subRec ? subRec.id : sch.subjectId;
+    if (!subId) continue;
+    let list = map.get(subId);
+    if (!list) {
+      list = [];
+      map.set(subId, list);
+    }
+    list.push(sch);
+  }
+  return map;
+}
+
+function formatSubjectScheduleLine(subjectSchedules) {
+  if (!subjectSchedules || !subjectSchedules.length) return 'Belum terjadwal';
+  const sorted = [...subjectSchedules].sort((a, b) => {
+    const dayDiff = (Number(a.dayOfWeek) || 1) - (Number(b.dayOfWeek) || 1);
+    if (dayDiff !== 0) return dayDiff;
+    return parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime);
+  });
+  if (sorted.length === 1) {
+    const first = sorted[0];
+    const dayName = scheduleDayFullNames[(Number(first.dayOfWeek) || 1) - 1] || 'Senin';
+    const timeRange = `${formatClock(first.startTime)}–${formatClock(first.endTime)}`;
+    return `${dayName}, ${timeRange}`;
+  }
+  const dayNames = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    const dayName = scheduleDayFullNames[(Number(sorted[i].dayOfWeek) || 1) - 1];
+    if (dayName && !dayNames.includes(dayName)) dayNames.push(dayName);
+  }
+  return `${dayNames.join(', ')} · ${sorted.length} sesi`;
+}
+
+function renderSubjectsPage() {
+  const grid = document.getElementById('subjectsCardGrid');
+  if (!grid) return;
+
+  const activeSem = getActiveSemester();
+  const semLabelEl = document.getElementById('subjectsSemesterLabel');
+  if (semLabelEl && activeSem) {
+    semLabelEl.textContent = `${activeSem.name} · ${activeSem.term} ${activeSem.academicYear}`;
+  }
+
+  const scopedSubjects = getSubjectsForSemester(activeSemesterId)
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, 'id-ID'));
+
+  const totalBadge = document.getElementById('subjectsTotalBadge');
+  if (totalBadge) totalBadge.textContent = `${scopedSubjects.length} mata kuliah`;
+
+  if (!scopedSubjects.length) {
+    grid.replaceChildren(
+      createEmptyState(
+        'Belum ada mata kuliah',
+        'Tambahkan mata kuliah melalui menu Setelan agar tampil rapi di sini.',
+        'book-open'
+      )
+    );
+    return;
+  }
+
+  const query = subjectsPageQuery;
+  const matched = query
+    ? scopedSubjects.filter((subject) => (
+      subject.name.toLocaleLowerCase('id-ID').includes(query)
+      || String(subject.code || '').toLocaleLowerCase('id-ID').includes(query)
+      || String(subject.lecturer || '').toLocaleLowerCase('id-ID').includes(query)
+    ))
+    : scopedSubjects;
+
+  if (!matched.length) {
+    grid.replaceChildren(
+      createEmptyState(
+        'Mata kuliah tidak ditemukan',
+        'Coba kata kunci nama mata kuliah, kode, atau dosen lain.',
+        'search'
+      )
+    );
+    return;
+  }
+
+  const taskStatsMap = getTaskIndex(activeSemesterId).bySubjectId;
+  const scheduleMap = buildSubjectScheduleSummaryMap(activeSemesterId);
+  const fragment = document.createDocumentFragment();
+
+  for (let i = 0; i < matched.length; i += 1) {
+    const subject = matched[i];
+    const stats = taskStatsMap.get(subject.id) || { total: 0, completed: 0 };
+    const pendingCount = Math.max(0, stats.total - stats.completed);
+    const percent = stats.total ? Math.round((stats.completed / stats.total) * 100) : 0;
+    const scheduleLine = formatSubjectScheduleLine(scheduleMap.get(subject.id));
+
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'subject-showcase-card';
+    card.dataset.subjectId = subject.id;
+    card.style.setProperty('--subject-color', subject.color || '#4f46e5');
+    card.setAttribute('aria-label', `Lihat tugas untuk ${subject.name}`);
+
+    const head = document.createElement('div');
+    head.className = 'subject-showcase-head';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'subject-showcase-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.appendChild(createIcon('book-open'));
+
+    const headBody = document.createElement('div');
+    headBody.className = 'subject-showcase-head-body';
+
+    const topRow = document.createElement('div');
+    topRow.className = 'subject-showcase-top';
+
+    const codeBadge = document.createElement('span');
+    codeBadge.className = 'subject-showcase-code';
+    codeBadge.textContent = subject.code || 'Mata Kuliah';
+
+    const taskPill = document.createElement('span');
+    taskPill.className = 'subject-showcase-pill';
+    if (stats.total === 0) {
+      taskPill.textContent = '0 tugas';
+    } else if (pendingCount === 0) {
+      taskPill.classList.add('is-done');
+      taskPill.textContent = 'Semua selesai';
+    } else {
+      taskPill.classList.add('has-active');
+      taskPill.textContent = `${pendingCount} aktif`;
+    }
+
+    topRow.append(codeBadge, taskPill);
+
+    const nameEl = document.createElement('h2');
+    nameEl.className = 'subject-showcase-name';
+    nameEl.textContent = subject.name;
+
+    headBody.append(topRow, nameEl);
+    head.append(avatar, headBody);
+
+    const meta = document.createElement('div');
+    meta.className = 'subject-showcase-meta';
+
+    const lecturerRow = document.createElement('div');
+    lecturerRow.className = 'subject-showcase-meta-row';
+    const lecturerText = document.createElement('span');
+    lecturerText.textContent = subject.lecturer || 'Dosen belum diatur';
+    lecturerRow.append(createIcon('user'), lecturerText);
+
+    const scheduleRow = document.createElement('div');
+    scheduleRow.className = 'subject-showcase-meta-row';
+    const scheduleText = document.createElement('span');
+    scheduleText.textContent = scheduleLine;
+    scheduleRow.append(createIcon('calendar-clock'), scheduleText);
+
+    meta.append(lecturerRow, scheduleRow);
+
+    card.append(head, meta);
+
+    if (stats.total > 0) {
+      const footer = document.createElement('div');
+      footer.className = 'subject-showcase-footer';
+
+      const track = document.createElement('div');
+      track.className = 'subject-showcase-track';
+      const fill = document.createElement('span');
+      fill.style.width = `${percent}%`;
+      track.appendChild(fill);
+
+      const ratio = document.createElement('span');
+      ratio.className = 'subject-showcase-ratio';
+      ratio.textContent = `${stats.completed}/${stats.total} selesai`;
+
+      footer.append(track, ratio);
+      card.appendChild(footer);
+    }
+
+    fragment.appendChild(card);
+  }
+
+  grid.replaceChildren(fragment);
+}

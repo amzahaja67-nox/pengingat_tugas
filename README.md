@@ -37,21 +37,25 @@ Aplikasi dibangun menggunakan **HTML, CSS, dan JavaScript murni (tanpa build ste
 - Menampilkan **4 kartu ringkasan prioritas interaktif** (*Mendesak*, *Tinggi*, *Sedang*, *Rendah*) yang dapat diklik untuk memfilter daftar tugas secara instan.
 - Tugas dikelompokkan otomatis dari prioritas tertinggi ke terendah dan diurutkan menurut deadline terdekat.
 
-### 6. Jadwal Perkuliahan (`#/schedule`)
+### 6. Mata Kuliah (`#/subjects`)
+- Halaman khusus tampilan daftar mata kuliah pada semester aktif yang tersusun rapi dalam grid kartu beraksen warna identitas (tanpa tombol edit/hapus agar tetap bersih — pengelolaan penuh tetap berada di **Setelan → Manajemen Mata Kuliah**).
+- Menampilkan kode mata kuliah, nama, dosen pengampu, ringkasan jadwal kuliah, jumlah tugas aktif, serta mini progres penyelesaian; dilengkapi pencarian cepat dan klik kartu untuk langsung memfilter tugas mata kuliah terkait.
+
+### 7. Jadwal Perkuliahan (`#/schedule`)
 - Dua mode tampilan: **Harian** dan **Mingguan** (*grid* jadwal per hari dalam satu minggu).
 - Banner **Jadwal Berikutnya** dengan hitung mundur otomatis dan lompatan cepat ke hari terkait.
 - Indikator status perkuliahan *real-time*: *Sedang berlangsung*, *Jadwal berikutnya*, *Mendatang*, *Selesai*, serta kondisi khusus (*Online*, *Pengganti*, *Libur*).
 - Navigasi mudah antarhari, antarminggu, dan tombol kembali ke **Hari ini**.
 
-### 7. Kalender (`#/calendar`)
+### 8. Kalender (`#/calendar`)
 - Kalender bulanan interaktif dengan sorotan tanggal hari ini dan titik indikator berwarna aksen pada tanggal yang memiliki deadline tugas.
 - Memilih tanggal langsung menampilkan seluruh agenda tugas pada tanggal tersebut.
 
-### 8. Progress / Statistik (`#/progress`)
+### 9. Progress / Statistik (`#/progress`)
 - *Progress ring* animatif yang menunjukkan persentase penyelesaian tugas pada semester aktif.
 - Ringkasan statistik (*Semua tugas*, *Sedang dikerjakan*, *Selesai*) dan distribusi progres per mata kuliah.
 
-### 9. Setelan (`#/settings`) — *Hybrid Nested Settings*
+### 10. Setelan (`#/settings`) — *Hybrid Nested Settings*
 Halaman Setelan dibagi menjadi akses cepat di halaman utama dan sub-halaman manajemen akademik (dilengkapi tombol **← Kembali ke Setelan**, *breadcrumb*, tombol `Escape`, serta reset otomatis saat mengetuk tab **Setelan**):
 - **Tema Aplikasi** *(akses langsung)*: Pilihan mode **Terang** dan **Gelap** (juga mendukung `prefers-color-scheme: dark`).
 - **Pengingat Jadwal Perkuliahan** *(akses langsung)*:
@@ -73,7 +77,7 @@ Halaman Setelan dibagi menjadi akses cepat di halaman utama dan sub-halaman mana
   - Ekspor seluruh data (semester, mata kuliah, jadwal, tugas, tema, dan preferensi pengingat) ke file `.json`, salin sebagai kode backup, atau bagikan langsung dari HP (*Web Share API*).
   - Pulihkan data dari file `.json` atau kode teks dengan validasi otomatis, pratinjau isi backup, pilihan mode **Ganti semua data** maupun **Gabung data**, serta catatan waktu backup terakhir.
 
-### 10. Pull-to-Refresh & Responsivitas
+### 11. Pull-to-Refresh & Responsivitas
 - Fitur **Pull-to-Refresh** bekerja di perangkat Android (*touch*) maupun browser desktop (*mouse drag*) dari posisi scroll paling atas untuk memuat ulang seluruh data aplikasi dari `localStorage` tanpa *reload* halaman penuh.
 - Dilengkapi proteksi anti-konflik dengan header fixed, scroll normal, gestur horizontal, dialog terbuka, serta kunci pencegahan refresh berulang secara bersamaan.
 - Tampilan responsif dari layar ponsel kecil (`320px`) hingga desktop lebar (`1280px+`), dengan modal desktop yang otomatis beradaptasi menjadi *bottom sheet* di layar mobile.
@@ -95,6 +99,7 @@ Pengingat tugas/
 │   │   ├── tasks.js                  # Halaman Tugas
 │   │   ├── archive.js                # Halaman Arsip Tugas (semester aktif selesai & semester arsip)
 │   │   ├── priority.js               # Halaman Prioritas Tugas (4 level urgensi interaktif)
+│   │   ├── subjects.js               # Halaman Mata Kuliah (tampilan katalog rapi per semester aktif)
 │   │   ├── schedule.js               # Halaman Jadwal Perkuliahan
 │   │   ├── calendar.js               # Halaman Kalender
 │   │   ├── progress.js               # Halaman Progress / Statistik
@@ -112,6 +117,7 @@ Pengingat tugas/
 │   └── pages/
 │       ├── home.css                  # Gaya halaman Beranda & grid Quick Access pastel
 │       ├── tasks.css                 # Gaya daftar tugas, strip status, halaman Arsip & halaman Prioritas
+│       ├── subjects.css              # Gaya katalog kartu halaman Mata Kuliah
 │       ├── schedule.css              # Gaya jadwal harian & mingguan
 │       ├── calendar.css              # Gaya kalender bulanan
 │       ├── progress.css              # Gaya progress ring & statistik

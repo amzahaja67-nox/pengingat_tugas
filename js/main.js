@@ -188,6 +188,41 @@ function bindEvents() {
     renderPriorityPage();
   });
 
+  /* Dedicated Subjects Showcase Page Controls */
+  const subjectsPageSearchInput = document.getElementById('subjectsPageSearch');
+  const clearSubjectsPageSearchBtn = document.getElementById('clearSubjectsPageSearch');
+  subjectsPageSearchInput?.addEventListener('input', (event) => {
+    const raw = event.target.value;
+    if (clearSubjectsPageSearchBtn) clearSubjectsPageSearchBtn.hidden = !raw;
+    const nextQuery = raw.trim().toLocaleLowerCase('id-ID');
+    window.clearTimeout(subjectsSearchDebounceTimeout);
+    subjectsSearchDebounceTimeout = window.setTimeout(() => {
+      subjectsPageQuery = nextQuery;
+      renderSubjectsPage();
+    }, SEARCH_DEBOUNCE_MS);
+  });
+  clearSubjectsPageSearchBtn?.addEventListener('click', () => {
+    window.clearTimeout(subjectsSearchDebounceTimeout);
+    if (subjectsPageSearchInput) subjectsPageSearchInput.value = '';
+    clearSubjectsPageSearchBtn.hidden = true;
+    subjectsPageQuery = '';
+    renderSubjectsPage();
+    subjectsPageSearchInput?.focus();
+  });
+  document.getElementById('subjectsCardGrid')?.addEventListener('click', (event) => {
+    const card = event.target.closest('.subject-showcase-card');
+    if (!card || !card.dataset.subjectId) return;
+    selectedSubject = card.dataset.subjectId;
+    activeFilter = 'all';
+    searchQuery = '';
+    if (taskSearchInput) taskSearchInput.value = '';
+    if (clearTaskSearchBtn) clearTaskSearchBtn.hidden = true;
+    updateSubjectFilterUI();
+    updateFilterButtons();
+    dirtyPages.add('tasks');
+    navigateToTarget('#/tasks');
+  });
+
   taskSearchInput.addEventListener('input', (event) => {
     const raw = event.target.value;
     clearTaskSearchBtn.hidden = !raw;

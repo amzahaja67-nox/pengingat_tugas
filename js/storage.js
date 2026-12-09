@@ -580,6 +580,7 @@ function invalidatePages(...pages) {
     dirtyPages.add('tasks');
     dirtyPages.add('archive');
     dirtyPages.add('priority');
+    dirtyPages.add('subjects');
     dirtyPages.add('schedule');
     dirtyPages.add('calendar');
     dirtyPages.add('progress');
@@ -591,6 +592,9 @@ function invalidatePages(...pages) {
     if (page === 'tasks') {
       dirtyPages.add('archive');
       dirtyPages.add('priority');
+      dirtyPages.add('subjects');
+    } else if (page === 'schedule') {
+      dirtyPages.add('subjects');
     }
   });
 }
@@ -600,6 +604,7 @@ function renderPage(route) {
   else if (route === 'tasks') renderTasksPage();
   else if (route === 'archive') renderArchivePage();
   else if (route === 'priority') renderPriorityPage();
+  else if (route === 'subjects') renderSubjectsPage();
   else if (route === 'schedule') renderSchedulePage();
   else if (route === 'calendar') renderCalendar();
   else if (route === 'progress') renderProgress();

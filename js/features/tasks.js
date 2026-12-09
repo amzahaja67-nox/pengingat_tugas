@@ -428,12 +428,23 @@ function renderHomeSchedules(now = new Date()) {
     else if (statusInfo.isNext) card.classList.add('is-next-session');
     else if (statusInfo.isFinished) card.classList.add('is-finished-session');
 
+    const head = document.createElement('div');
+    head.className = 'home-schedule-head';
+
+    const avatar = document.createElement('span');
+    avatar.className = 'home-schedule-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.appendChild(createIcon('calendar-clock'));
+
+    const headBody = document.createElement('div');
+    headBody.className = 'home-schedule-head-body';
+
     const top = document.createElement('div');
     top.className = 'home-schedule-top';
 
     const timeEl = document.createElement('span');
     timeEl.className = 'home-schedule-time';
-    timeEl.append(createIcon('clock'), document.createTextNode(`${formatClock(item.startTime)} – ${formatClock(item.endTime)}`));
+    timeEl.textContent = `${formatClock(item.startTime)} – ${formatClock(item.endTime)}`;
 
     const statusBadge = document.createElement('span');
     statusBadge.className = `schedule-status-badge schedule-status--${statusInfo.key}`;
@@ -444,6 +455,9 @@ function renderHomeSchedules(now = new Date()) {
     const title = document.createElement('h3');
     title.className = 'home-schedule-title';
     title.textContent = item.subject;
+
+    headBody.append(top, title);
+    head.append(avatar, headBody);
 
     const meta = document.createElement('div');
     meta.className = 'home-schedule-meta';
@@ -457,7 +471,7 @@ function renderHomeSchedules(now = new Date()) {
     roomEl.append(createIcon('map-pin'), document.createTextNode(roomText));
 
     meta.append(lecturerEl, roomEl);
-    card.append(top, title, meta);
+    card.append(head, meta);
     fragment.appendChild(card);
   }
   container.replaceChildren(fragment);
